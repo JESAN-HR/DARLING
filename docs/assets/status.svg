@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="30" viewBox="0 0 132 30" role="img" aria-label="In development">
+  <rect x=".5" y=".5" width="131" height="29" rx="14.5" stroke="#A34256" fill="#180F13"/>
+  <g transform="translate(10 7)" fill="none" stroke="#FF809A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45"><circle cx="8" cy="8" r="7" opacity=".5"/><path d="M8 1A7 7 0 0 1 15 8"/><circle cx="8" cy="8" r="2.8" fill="#FF6684" stroke="none"/></g>
+  <text x="76" y="19.4" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="600" font-size="12" fill="#FFF0F4">In development</text>
+</svg>

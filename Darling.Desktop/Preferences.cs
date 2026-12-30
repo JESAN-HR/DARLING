@@ -26,7 +26,7 @@ public partial class Panel
         StartHour.SelectedItem = settings.QuietStart;
         EndHour.SelectedItem = settings.QuietEnd;
         Welcome.Visibility = settings.Welcomed ? Visibility.Collapsed : Visibility.Visible;
-        WelcomeText.Text = "Local processing. Microphone and online access are off.";
+        WelcomeText.Text = "Local processing. Talk opens your mic for one request. No background listening.";
         Tint.Value=settings.GlassOpacity;
         SetGlass();
         PanelKey.SelectedItem = settings.CommandKey;
@@ -91,6 +91,9 @@ public partial class Panel
         assistant.Revoke();
         DropReview();
         store.ClearRecords();
+        EraseConversation();
+        ReadChat.IsChecked=false;
+        Input.Clear();
         LanguageView();
         LoadVoice();
         LoadSettings();
@@ -158,6 +161,8 @@ public partial class Panel
         Heard.Clear();
         Explanation.Text = "";
         privateSession = assistant.Private = PrivateBox.IsChecked == true;
+        EraseConversation();
+        ReadChat.IsChecked=false;
         RevokeReader();
         ClearLists();
         ClearSearch();

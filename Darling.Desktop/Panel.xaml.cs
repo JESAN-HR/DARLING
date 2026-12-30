@@ -77,6 +77,10 @@ public partial class Panel : Window, IDisposable
         Height = fullHeight = Math.Min(764, SystemParameters.WorkArea.Height - 18);
         LoadSettings();
         Reply.Text = $"Hi, I’m {store.Preferences.Name}. What would you like to do?";
+        Models.Text = ChatInfo.Text = (models.HasChat ? (models.Light ? "Qwen3 1.7B · local chat" : "Qwen3 4B · local chat") : "Chat pack missing · commands only")
+            + (models.HasHearing ? "   /   Talk · one mic request" : "   /   Voice input pack missing");
+        Deactivated += (_,_) => CancelMicrophone();
+        IsVisibleChanged += (_,_) => { if (!IsVisible) CancelMicrophone(); };
         SelectPage("Today");
         Closing += OnClosing;
     }
@@ -178,6 +182,8 @@ public partial class Panel : Window, IDisposable
     private async void Run(object sender, RoutedEventArgs e)
     {
         string text = Input.Text;
+        if ((listening!=null || thinking) && Router.Parse(text).Intent!=Intent.Stop)
+        { Reply.Text="Use Cancel or Stop to interrupt."; return; }
         Input.Clear();
         Input.Focus();
         await Execute(text);
@@ -186,13 +192,17 @@ public partial class Panel : Window, IDisposable
     internal async Task Execute(string text)
     {
         var c = Router.Parse(text);
+        if (c.Intent == Intent.Stop) { Stop(); return; }
+        if (listening!=null || thinking) { Reply.Text="Use Cancel or Stop to interrupt."; return; }
+        if (string.IsNullOrWhiteSpace(text)) { Reply.Text="Type a message or select Talk."; return; }
+        bool fromMic = draft!=null && text==draft;
+        draft=null;
         if (text.Contains("unfollow",StringComparison.OrdinalIgnoreCase) && text.Contains("follow back",StringComparison.OrdinalIgnoreCase))
         {
             Reply.Text="Do you mean matching final membership or resetting existing relationships? Lists compares only. No account changes.";
             SelectPage("Lists");
             return;
         }
-        if (c.Intent == Intent.Stop) { Stop(); return; }
         mute?.Cancel();
         if (review != null) DropReview();
         if (c.Intent == Intent.Inspect) { await InspectButton(); return; }
@@ -208,6 +218,11 @@ public partial class Panel : Window, IDisposable
             Input.Text = suggestion;
             Input.SelectAll();
             Reply.Text = "Saved correction suggested. Check the draft and press Run to accept.";
+            return;
+        }
+        if (c.Intent==Intent.Unknown && !assistant.Queue.Stopped)
+        {
+            await Converse(text,fromMic);
             return;
         }
         var report = await assistant.Submit(text);
@@ -234,7 +249,8 @@ public partial class Panel : Window, IDisposable
     private void SetState()
     {
         if (disposed) return;
-        string name = assistant.Queue.Stopped ? "Stopped" : assistant.Queue.Busy ? "Acting" : review != null ? "Review" : "Ready";
+        string name = assistant.Queue.Stopped ? "Stopped" : listening!=null ? (decoding ? "Reading" : "Listening") :
+            thinking ? "Thinking" : assistant.Queue.Busy ? "Acting" : review != null ? "Review" : "Ready";
         StateDot.Fill=assistant.Queue.Stopped ? System.Windows.Media.Brushes.Salmon : review!=null ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Aquamarine;
         State.Text = name + (privateSession ? " · Private" : "");
         RearmButton.Visibility = assistant.Queue.Stopped ? Visibility.Visible : Visibility.Collapsed;
@@ -253,6 +269,8 @@ public partial class Panel : Window, IDisposable
         bool inFlight = assistant.Cancel(true);
         Post(() =>
         {
+            EraseConversation();
+            ReadChat.IsChecked=false;
             DropReview();
             Input.Clear();
             RevokeReader();
@@ -273,6 +291,8 @@ public partial class Panel : Window, IDisposable
     }
     private void Cancel(object sender, RoutedEventArgs e)
     {
+        generation++;
+        if(draft!=null) { draft=null; Input.Clear(); }
         bool active = assistant.Cancel();
         DropReview();
         Reply.Text = active ? "Cancellation requested. A step may be in flight." : "Cancelled. No pending work.";
@@ -311,6 +331,8 @@ public partial class Panel : Window, IDisposable
     {
         if (FocusMode.IsChecked==true)
         {
+            CancelMicrophone();
+            if (thinking) { generation++; assistant.Cancel(); }
             mute?.Cancel();
             ClearSearch();
         }

@@ -1,6 +1,6 @@
 # Darling’s voice
 
-Open Voice to preview unsaved settings. Choose English, বাংলা or Banglish for the sample. **Test Darling's Voice** uses the draft controls, whereas **Read last reply** uses your saved personality. Use Save voice and Save personality independently. To exit Silent mode, save another personality. Auto-read is opt-in and limited to successful, supported local commands. It excludes reminders' contents, file reviews, imported lists, document excerpts and errors. Mute interrupts the current utterance. Focus pauses speech and Stop closes the whole action gate. Select Text only or Silent to stay quiet.
+Open Voice to preview unsaved settings. Choose English, বাংলা or Banglish for the sample. **Test Darling's Voice** uses the draft controls, whereas **Read last reply** uses your saved personality. Use Save voice and Save personality independently. To exit Silent mode, save another personality. Auto-read is opt-in for supported local commands, greetings and microphone status replies. The Chat page has an independent switch for reading generated replies during this session. See [Talk and local chat](LOCAL-AI.md) for input and conversation. It excludes reminders' contents, file reviews, imported lists, document excerpts and errors. Mute interrupts the current utterance. Focus pauses speech and Stop closes the whole action gate. Select Text only or Silent to stay quiet.
 
 ## What you hear
 
@@ -10,7 +10,7 @@ Open Voice to preview unsaved settings. Choose English, বাংলা or Bangl
 - **Synthetic whisper** uses eSpeak NG’s whisperf variant in both languages. It is audible and robotic. It is unsuitable for secrets. No neural Bengali, neural whisper, emotion detection or trained style transfer is provided.
 - **Zira** uses an installed Windows English voice if available. Windows rate and pitch are approximate. Expressiveness and whisper are unavailable. If the worker is absent, choose Zira or Text only. There is no online fallback.
 - Pitch adjusts neural playback by resampling and compensating the synthesis speed. Expressiveness adjusts emphasis, question pitch and pauses. The formant voice changes pitch range. Volume affects only this app. Very long or highly fragmented replies remain text.
-- **Professional** is concise, **Caring** adds warmth, **Playful** adds light teasing, **Romantic** uses affectionate wording and **Silent** leaves responses on screen. These are bounded response templates. No inferred emotions or unrestricted chat. A nickname is optional. Safety and approval messages retain their literal wording.
+- **Professional** is concise, **Caring** adds warmth, **Playful** adds light teasing, **Romantic** uses affectionate wording and **Silent** leaves responses on screen. Direct replies use templates. For optional Qwen chat, the mode guides the prompt. There is no emotion detection. A nickname is optional. Safety and approval messages retain their literal wording.
 
 ## Observations on this Windows PC
 

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 500" width="1600" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">DARLING — The Mind Behind Your Screen</title>
+  <desc id="desc">A rose-red and blush-pink sphere of fine luminous threads, encircled by light trails and stars. Silver lettering floats to its left.</desc>
+  <defs>
+    <linearGradient id="phase" x1=".05" y1="0" x2=".94" y2="1">
+      <stop stop-color="#FFAE84"/><stop offset=".28" stop-color="#FF4F57"/><stop offset=".56" stop-color="#FF2E75"/><stop offset=".81" stop-color="#FFABC2"/><stop offset="1" stop-color="#FFFBF8"/>
+    </linearGradient>
+    <linearGradient id="trail">
+      <stop stop-color="#FF2E75" stop-opacity="0"/><stop offset=".24" stop-color="#FF2E75"/><stop offset=".49" stop-color="#FFE8EC"/><stop offset=".74" stop-color="#FF4F57"/><stop offset="1" stop-color="#FFAE84" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="blush">
+      <stop stop-color="#FF2E75" stop-opacity=".85"/><stop offset=".31" stop-color="#FF103E" stop-opacity=".45"/><stop offset="1" stop-color="#D90035" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="corona">
+      <stop stop-color="#FFD1BF"/><stop offset=".23" stop-color="#F9354B" stop-opacity=".75"/><stop offset="1" stop-color="#B30014" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="bloom" x="-60%" y="-60%" width="220%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <path id="spark" d="M0-15C1-3 2-1 13 0C2 1 1 3 0 15C-1 3-2 1-13 0C-2-1-1-3 0-15Z" fill="currentColor"/>
+    <linearGradient id="space" x1="0" y1="0" x2="1" y2=".42">
+      <stop stop-color="#08080C"/><stop offset=".44" stop-color="#100B10"/><stop offset=".78" stop-color="#210A10"/><stop offset="1" stop-color="#08080C"/>
+    </linearGradient>
+    <radialGradient id="glass" cx=".64" cy=".29" r=".85">
+      <stop stop-color="#70162F"/><stop offset=".33" stop-color="#3A0B1A"/><stop offset=".62" stop-color="#190810"/><stop offset=".83" stop-color="#70122F"/><stop offset="1" stop-color="#FF2E75"/>
+    </radialGradient>
+    <radialGradient id="limb">
+      <stop offset=".54" stop-color="#FF1833" stop-opacity="0"/><stop offset=".83" stop-color="#FF2F5F" stop-opacity=".14"/>
+      <stop offset=".96" stop-color="#FF4571" stop-opacity=".52"/><stop offset="1" stop-color="#FFD3BC"/>
+    </radialGradient>
+    <linearGradient id="silk" x1=".2" x2=".79" y1=".9" y2=".04">
+      <stop stop-color="#FF2E75"/><stop offset=".26" stop-color="#FFFAEE"/><stop offset=".51" stop-color="#FF789B"/>
+      <stop offset=".8" stop-color="#FFB090"/><stop offset="1" stop-color="#FFE8D6"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1=".05" y1=".1" x2=".95" y2=".76">
+      <stop stop-color="#FF2E75" stop-opacity=".07"/><stop offset=".42" stop-color="#FF2E75"/><stop offset=".59" stop-color="#FFE1DF"/>
+      <stop offset=".92" stop-color="#FF8D7B"/><stop offset="1" stop-color="#FFAE84" stop-opacity=".05"/>
+    </linearGradient>
+    <clipPath id="core"><circle r="161"/></clipPath>
+    <path id="lace" d="M-154 51C-35 211 35-216 154-51C39-115-39 115-154 51Z"/>
+    <path id="filament" d="M-176 0C-135-181-16-65 11-6C62 105 171 111 170-15"/>
+    <path id="wave" d="M-120 42C226-80 560 123 947-16S1398-14 1720-73" fill="none"/>
+    <g id="nova">
+      <circle r="45" fill="url(#blush)"/><use xlink:href="#spark" color="#FFEFDE"/>
+      <circle r="2.9" fill="#FFF"/><path d="M-42 0H42" stroke="#FFABC2" stroke-width=".8"/>
+    </g>
+    <g id="type"><path d="M3 0H36C106 0 106 100 36 100H3Z M129 100L176 0L223 100M152 56H199 M278 100V0H327C372 0 372 55 327 55H279M320 55L359 100 M421 0V100H490 M551 0V100 M622 100V0L709 100V0 M860 17A52 52 0 1 0 859 84V54H821" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="round"/></g>
+  </defs>
+
+  <path fill="url(#space)" d="M0 0H1600V500H0Z"/>
+  <ellipse cx="1250" cy="244" rx="520" ry="463" fill="url(#corona)" opacity=".27"/>
+  <ellipse cx="1055" cy="333" rx="409" ry="272" fill="url(#blush)" opacity=".33"/>
+  <ellipse cx="442" cy="484" rx="648" ry="207" fill="url(#corona)" opacity=".13"/>
+  <path stroke="#FFDEDF" stroke-linecap="round" stroke-width="1.1" opacity="0.28" d="M444 8h.1M584 468h.1M611 433h.1M915 128h.1M1349 63h.1M1362 253h.1M1245 131h.1M210 12h.1M350 433h.1M1180 285h.1M19 105h.1M1285 22h.1M1363 351h.1M1406 424h.1M1450 486h.1M331 9h.1M892 425h.1M677 447h.1M157 18h.1M30 123h.1M1152 270h.1M242 126h.1M169 377h.1M1019 153h.1M1437 430h.1M947 474h.1M1310 73h.1M1075 142h.1M119 378h.1M599 446h.1M1289 138h.1M565 30h.1M847 402h.1M829 411h.1M958 305h.1M316 66h.1M464 23h.1M1159 73h.1M920 105h.1M1444 140h.1M756 56h.1M639 107h.1M1273 449h.1M1555 140h.1M1041 420h.1M1261 493h.1M735 116h.1M527 466h.1M1057 151h.1M666 499h.1M31 357h.1M297 389h.1M804 91h.1M427 90h.1M35 340h.1M418 27h.1M1352 436h.1M1247 258h.1M1598 74h.1M132 498h.1M1092 113h.1M281 468h.1M1005 260h.1M841 120h.1M38 20h.1M98 465h.1M1354 420h.1M1387 163h.1M1179 418h.1M154 435h.1M601 484h.1M1023 201h.1M1479 186h.1M114 440h.1M231 403h.1M1557 87h.1M1029 317h.1M1490 297h.1M1474 398h.1M952 434h.1M966 74h.1M1307 195h.1M330 429h.1M1044 56h.1M1536 191h.1M192 39h.1M782 434h.1M968 375h.1M303 402h.1M1458 9h.1M1436 395h.1M322 36h.1M1156 215h.1M165 443h.1M1207 142h.1M10 402h.1M1379 464h.1M767 80h.1M1448 449h.1M967 420h.1M171 471h.1M770 411h.1M1487 164h.1M1040 323h.1M407 381h.1M1127 253h.1M1456 93h.1M414 97h.1M484 478h.1M1184 370h.1M977 492h.1M1590 458h.1M1108 84h.1M1175 119h.1M1326 342h.1M872 100h.1M1476 4h.1M967 37h.1M401 98h.1M571 116h.1M1128 278h.1M124 36h.1M713 80h.1M797 487h.1M1410 88h.1M725 4h.1M1326 186h.1M1315 108h.1M1047 230h.1M860 70h.1M1508 401h.1M40 468h.1M1057 141h.1M1245 151h.1M1366 112h.1M1451 490h.1M1440 446h.1M888 485h.1M130 407h.1M1021 130h.1M98 34h.1M786 110h.1M945 420h.1M1128 381h.1M189 453h.1M284 81h.1M183 60h.1"/>
+  <path stroke="#FFCCBF" stroke-linecap="round" stroke-width="1.6" opacity="0.42" d="M1579 467h.1M4 429h.1M754 495h.1M905 468h.1M325 468h.1M1088 165h.1M205 53h.1M1023 30h.1M1541 196h.1M1486 347h.1M1237 337h.1M1565 93h.1M492 73h.1M928 438h.1M970 437h.1M759 414h.1M786 395h.1M70 387h.1M1381 380h.1M343 36h.1M955 242h.1M1022 497h.1M21 83h.1M1464 284h.1M1306 396h.1M1159 116h.1M1061 327h.1M95 86h.1M592 74h.1M238 75h.1M476 418h.1M577 380h.1M631 434h.1M1580 261h.1M1526 299h.1M67 272h.1M1111 495h.1M802 12h.1M1598 471h.1M1320 48h.1M982 419h.1M317 32h.1M766 408h.1M464 373h.1M22 247h.1M535 433h.1M4 89h.1"/>
+  <path stroke="#FFA7B9" stroke-linecap="round" stroke-width="2.15" opacity="0.52" d="M1407 93h.1M1166 437h.1M1209 64h.1M710 497h.1M962 347h.1M745 487h.1M517 51h.1M1272 10h.1M1545 439h.1M1165 467h.1M1102 101h.1M939 122h.1M63 409h.1M1403 177h.1M1432 494h.1M1384 248h.1M704 62h.1M1431 431h.1M698 14h.1M1217 345h.1M972 144h.1M1225 208h.1M8 453h.1M826 499h.1M991 114h.1M963 142h.1M1078 180h.1M332 443h.1"/>
+  <path stroke="#FFEADF" stroke-linecap="round" stroke-width="2.5" opacity="0.84" d="M403 498h.1M1303 332h.1M37 206h.1M1062 479h.1M1194 366h.1M1582 92h.1M382 25h.1M435 71h.1M357 466h.1M393 86h.1M1008 161h.1M1074 421h.1M267 11h.1M1256 90h.1M374 497h.1M648 56h.1M246 394h.1M1312 234h.1M1034 98h.1M287 47h.1M1418 255h.1M1497 495h.1M1118 249h.1M62 133h.1M1401 447h.1M1178 466h.1M131 431h.1M1190 270h.1M489 397h.1M1402 426h.1M106 44h.1M27 369h.1M1421 80h.1M685 113h.1"/>
+  <g transform="translate(0 409)" stroke="url(#trail)" stroke-width=".85" opacity=".35">
+    <use xlink:href="#wave" transform="translate(0 0) skewY(0.00)"/><use xlink:href="#wave" transform="translate(0 2) skewY(-0.27)"/><use xlink:href="#wave" transform="translate(0 4) skewY(-0.54)"/><use xlink:href="#wave" transform="translate(0 6) skewY(-0.81)"/><use xlink:href="#wave" transform="translate(0 8) skewY(-1.08)"/><use xlink:href="#wave" transform="translate(0 10) skewY(-1.35)"/><use xlink:href="#wave" transform="translate(0 12) skewY(-1.62)"/><use xlink:href="#wave" transform="translate(0 14) skewY(-1.89)"/><use xlink:href="#wave" transform="translate(0 16) skewY(-2.16)"/><use xlink:href="#wave" transform="translate(0 18) skewY(-2.43)"/><use xlink:href="#wave" transform="translate(0 21) skewY(-2.70)"/><use xlink:href="#wave" transform="translate(0 23) skewY(-2.97)"/>
+  </g>
+  <path d="M61 70V47H84M1516 47H1539V70M61 430V453H84M1516 453H1539V430" fill="none" stroke="#FFABC2" stroke-opacity=".5"/>
+  <path d="M135 122H187M234 122H482" stroke="#FFABC2" opacity=".4"/>
+  <use xlink:href="#spark" transform="translate(210 122) scale(1.25)" color="#FFABC2"/>
+  <use xlink:href="#spark" transform="translate(181 122) scale(.42)" color="#FFABC2"/>
+  <circle cx="482" cy="122" r="3" fill="#FFABC2"/>
+  <path d="M127 369H202" stroke="#FF2E75" stroke-width="3"/>
+  <path d="M215 369H350" stroke="#FF4F57" stroke-dasharray="1 6" stroke-width="3"/>
+  <g transform="translate(130 177) scale(.9)">
+    <use xlink:href="#type" color="#FF6584" filter="url(#bloom)" opacity=".29"/>
+    <use xlink:href="#type" color="#F8FAFC"/>
+  </g>
+  <text x="128" y="330" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="47" letter-spacing="1.65" fill="#FFABC2">The Mind Behind Your Screen</text>
+
+  <g transform="translate(1220 248)">
+    <circle r="305" fill="url(#corona)"/>
+    <ellipse cy="41" cx="-58" rx="275" ry="227" fill="url(#blush)" opacity=".85"/>
+    <g fill="none" stroke-linecap="round">
+      <circle r="216" stroke="#FFBCC3" stroke-width=".8" opacity=".23"/>
+      <circle r="224" stroke="#FF8A8B" stroke-dasharray="1 9" stroke-width="3" opacity=".48"/>
+      <circle r="231" stroke="url(#phase)" stroke-width="1.5" stroke-dasharray="101 18 5 5 5 5 27 89 68 5 6 50 370 165 3 10 104 4 14 6 7 87" opacity=".5"/>
+      <ellipse rx="281" ry="107" transform="rotate(23)" stroke="url(#phase)" stroke-width="1.2" opacity=".58"/>
+      <ellipse rx="323" ry="90" transform="rotate(-20)" stroke="url(#phase)" stroke-width="2"/>
+      <ellipse rx="307" ry="79" transform="rotate(-20)" stroke="#FFC4AE" stroke-width="1" opacity=".4"/>
+      <ellipse rx="262" ry="155" transform="rotate(-46)" stroke="#FFB1AA" opacity=".34"/>
+      <path d="M-263 0H263M0-249V250" stroke="#FFC3CA" stroke-dasharray="1 6" opacity=".4"/>
+    </g>
+    <circle r="166" fill="none" stroke="url(#phase)" filter="url(#bloom)" stroke-width="14"/>
+    <circle r="161" fill="url(#glass)"/>
+    <g clip-path="url(#core)">
+      <circle r="161" fill="url(#limb)" opacity=".77"/>
+      <circle cx="-101" cy="30" r="130" fill="url(#blush)"/>
+      <circle cx="103" cy="-58" r="161" fill="url(#corona)"/>
+      <g fill="none" stroke="url(#silk)">
+        <g stroke-width="1" opacity=".32"><use xlink:href="#filament" transform="rotate(0)"/><use xlink:href="#filament" transform="rotate(8)"/><use xlink:href="#filament" transform="rotate(16)"/><use xlink:href="#filament" transform="rotate(24)"/><use xlink:href="#filament" transform="rotate(32)"/><use xlink:href="#filament" transform="rotate(40)"/><use xlink:href="#filament" transform="rotate(48)"/><use xlink:href="#filament" transform="rotate(56)"/><use xlink:href="#filament" transform="rotate(64)"/><use xlink:href="#filament" transform="rotate(72)"/><use xlink:href="#filament" transform="rotate(80)"/><use xlink:href="#filament" transform="rotate(88)"/><use xlink:href="#filament" transform="rotate(96)"/><use xlink:href="#filament" transform="rotate(104)"/><use xlink:href="#filament" transform="rotate(112)"/><use xlink:href="#filament" transform="rotate(120)"/><use xlink:href="#filament" transform="rotate(128)"/><use xlink:href="#filament" transform="rotate(136)"/><use xlink:href="#filament" transform="rotate(144)"/><use xlink:href="#filament" transform="rotate(152)"/><use xlink:href="#filament" transform="rotate(160)"/><use xlink:href="#filament" transform="rotate(168)"/><use xlink:href="#filament" transform="rotate(176)"/></g>
+        <g stroke-width="1.15" opacity=".61"><use xlink:href="#lace" transform="rotate(-26.0)"/><use xlink:href="#lace" transform="rotate(-23.4)"/><use xlink:href="#lace" transform="rotate(-20.8)"/><use xlink:href="#lace" transform="rotate(-18.2)"/><use xlink:href="#lace" transform="rotate(-15.6)"/><use xlink:href="#lace" transform="rotate(-13.0)"/><use xlink:href="#lace" transform="rotate(-10.4)"/><use xlink:href="#lace" transform="rotate(-7.8)"/><use xlink:href="#lace" transform="rotate(-5.2)"/><use xlink:href="#lace" transform="rotate(-2.6)"/><use xlink:href="#lace" transform="rotate(0.0)"/><use xlink:href="#lace" transform="rotate(2.6)"/><use xlink:href="#lace" transform="rotate(5.2)"/><use xlink:href="#lace" transform="rotate(7.8)"/><use xlink:href="#lace" transform="rotate(10.4)"/><use xlink:href="#lace" transform="rotate(13.0)"/></g>
+        <g stroke-width="1.05" opacity=".63" transform="scale(1 -1) rotate(50)"><use xlink:href="#lace" transform="rotate(-12.0)"/><use xlink:href="#lace" transform="rotate(-10.0)"/><use xlink:href="#lace" transform="rotate(-8.0)"/><use xlink:href="#lace" transform="rotate(-6.0)"/><use xlink:href="#lace" transform="rotate(-4.0)"/><use xlink:href="#lace" transform="rotate(-2.0)"/><use xlink:href="#lace" transform="rotate(0.0)"/><use xlink:href="#lace" transform="rotate(2.0)"/><use xlink:href="#lace" transform="rotate(4.0)"/><use xlink:href="#lace" transform="rotate(6.0)"/><use xlink:href="#lace" transform="rotate(8.0)"/><use xlink:href="#lace" transform="rotate(10.0)"/><use xlink:href="#lace" transform="rotate(12.0)"/><use xlink:href="#lace" transform="rotate(14.0)"/></g>
+        <g transform="rotate(26)">
+          <ellipse rx="148" ry="152" stroke-width="1.2" opacity=".57"/>
+          <ellipse rx="125" ry="152" stroke-width="1" opacity=".33"/>
+        </g>
+      </g>
+      <circle r="87" fill="url(#blush)"/>
+      <circle r="43" fill="url(#corona)"/>
+      <path d="M-160 38Q-37 8 160-40" fill="none" stroke="#FFB3C4" stroke-width="5" filter="url(#bloom)"/>
+      <use xlink:href="#spark" transform="scale(2.6)" color="#FFF4F0"/>
+      <path d="M-159 33L0-2L160-33L0 2Z" fill="#FFF" opacity=".83"/>
+    </g>
+    <circle r="161" stroke="url(#silk)" stroke-width="2.5" fill="none"/>
+    <g fill="none" transform="rotate(-20)">
+      <path d="M-323 0A323 90 0 0 0 323 0" stroke="#FF2E75" stroke-width="8" filter="url(#bloom)"/>
+      <path d="M-323 0A323 90 0 0 0 323 0" stroke="url(#sheen)" stroke-width="3.2"/>
+      <path d="M-307 0A307 79 0 0 0 307 0" stroke="#FFDAE0" opacity=".65"/>
+    </g>
+    <path d="M-281 0A281 107 0 0 0 281 0" transform="rotate(23)" fill="none" stroke="url(#phase)" stroke-width="1.3" opacity=".72"/>
+    <use xlink:href="#nova" transform="translate(-128 121) scale(1.28)"/>
+    <use xlink:href="#nova" transform="translate(117 -110) scale(.8)"/>
+    <use xlink:href="#nova" transform="translate(302 -110) scale(.74)"/>
+    <use xlink:href="#nova" transform="translate(-231 -58) scale(.53)"/>
+    <circle cx="-186" cy="-110" r="4" fill="#FFAE84"/><circle cx="186" cy="110" r="4" fill="#FFABC2"/>
+    <circle cx="47" cy="-211" r="5" fill="#F8FAFC"/><circle cx="-254" cy="167" r="3" fill="#FF2E75"/>
+  </g>
+  <use xlink:href="#spark" color="#FFD4CC" transform="translate(830 85) scale(.44)"/>
+  <use xlink:href="#spark" color="#F8FAFC" transform="translate(1479 355) scale(.55)"/>
+  <use xlink:href="#spark" color="#F8FAFC" transform="translate(571 433) scale(.3)"/>
+</svg>

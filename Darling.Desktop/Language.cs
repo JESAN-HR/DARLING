@@ -48,5 +48,9 @@ public partial class Panel
     {
         await Speak(Reply.Text,DraftVoice(),store.Personality,lastScript);
     }
-    private void Mute(object sender,RoutedEventArgs e) => mute?.Cancel();
+    private void Mute(object sender,RoutedEventArgs e)
+    {
+        CancelMicrophone();
+        mute?.Cancel();
+    }
 }

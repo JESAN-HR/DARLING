@@ -23,5 +23,16 @@ dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --benchm
 3. Save “Short kore bolo”, exit via tray, reopen and inspect Memory. Set “Remind me in 1 minute: synthetic test”. Restart before delivery, wait for one alert, restart again, dismiss it. Repeat with quiet hours and Focus.
 4. Grant Sample 1, preview four moves and three skips. Decline and verify no sample moved. Edit a sample after a fresh preview. Confirm stale approval fails. Refresh, approve and cancel after one move. Reopen and regrant the same demo. Check Undo only offers unchanged moves. Confirm no overwrites and no automatic restart of pending work.
 5. Use a disposable study folder and approved apps. Test revoke and expiry. Search a folder containing only synthetic text. Confirm pasted instructions cannot trigger tools. For a button read open one Calculator, grant the read, leave DARLING focused, point at a visible Calculator button and press Enter. Switching foreground must refuse the read.
-6. Test each voice and mode per VOICE.md. Remove the optional pack with the app closed, restart and repeat M1. Microphone input and wake are unavailable. Future voice evaluation should score 10 English, 10 Bengali and 10 mixed utterances for intent, exact arguments, clarification and false actions. Use separate typed Banglish controls. Keep recording off.
+6. Test each voice and mode per VOICE.md. Remove the optional pack with the app closed, restart and repeat M1. Run the live microphone checks below separately. Wake detection is unavailable. Owner evaluation should score 10 English, 10 Bengali and 10 mixed utterances for intent, exact arguments, clarification and false actions. Use separate typed Banglish controls. Keep recording off.
 7. Verify private sessions, reset, export, clearing and backup restore on synthetic data. Follow SECURITY.md for uninstall. A connected development machine cannot establish a disconnected clean-profile pass.
+
+## Local chat and speech input
+
+See [local model tests](LOCAL-AI.md) for pack setup and the published application smoke test. Run `dotnet run --project Darling.WindowsTests -c Release --no-build -- --models --greetings --recognition-only` with the Base pack and an installed Windows English desktop voice. This uses in-memory synthesized speech. It does not establish microphone, accent, Bangla or mixed-language quality.
+
+With the owner's consent on an interactive Windows desktop, check these separately.
+
+1. Check that launch, typing and the configured greeting do not open the microphone. Deny Windows microphone access and confirm Talk returns to a usable text field.
+2. Click Talk. Confirm the default device activates only for this request. Say “Can you hear me?” and pause. The microphone should close before the draft appears. Correct it and press Run. Repeat with “এখন কয়টা বাজে?” and “Calculator kholo”. The app must wait for submission.
+3. Try silence, continuous speech beyond 12 seconds, Done, Cancel, Mute, Stop, hiding, switching foreground, Focus and session lock. No cancelled result should reappear. Rearm after Stop. Check that Private mode blocks Talk.
+4. Try an open question, a follow-up and Clear chat. Confirm separate opt-in read-aloud, interruption, and that a reply containing a command never launches a tool. Check memory use and Stop under load. Repeat disconnected and with each pack absent.

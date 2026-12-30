@@ -205,6 +205,7 @@
          </Style>
         </StackPanel.Resources>
         <Button Content="Today" Tag="&#xE80F;" Click="Navigate"/>
+        <Button Content="Chat" Tag="&#xE8BD;" Click="Navigate"/>
         <Button Content="Tasks" Tag="&#xE9D5;" Click="Navigate"/>
         <Button Content="Memory" Tag="&#xE8F1;" Click="Navigate"/>
         <Button Content="Routines" Tag="&#xE895;" Click="Navigate"/>
@@ -240,6 +241,7 @@
            </Grid>
           </Grid>
          </Border>
+         <TextBlock x:Name="Models" TextWrapping="Wrap" Foreground="#9EE4F8" Margin="2,1,0,8"/>
          <DockPanel Margin="0,3,0,5">
           <CheckBox x:Name="FocusMode" DockPanel.Dock="Right" Content="Focus mode" Click="ToggleFocus" ToolTip="Pause searches, speech and reminder popups"/>
           <TextBlock Text="Quick actions" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
@@ -270,6 +272,17 @@
          <TextBlock Text="Try “Remind me in 1 minute: stretch” or use a phrase below." Style="{StaticResource Hint}"/>
          <TextBlock x:Name="Aliases" TextWrapping="Wrap" Foreground="#E0EFFD" LineHeight="28"/>
         </StackPanel>
+     <StackPanel x:Name="Chat">
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="Clear chat" Click="ForgetChat"/>
+       <TextBlock Text="Conversation" Style="{StaticResource Heading}"/>
+      </DockPanel>
+      <TextBlock x:Name="ChatInfo" Style="{StaticResource Hint}"/>
+      <CheckBox x:Name="ReadChat" Content="Read chat replies aloud this session" Margin="0,8,0,8"/>
+      <TextBlock Text="The last two exchanges can provide context. Answers can be wrong. Chat cannot operate your PC." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Talk uses the default microphone once for up to 12 seconds. Review the draft and press Run. Cancel discards it. No wake word." Style="{StaticResource Hint}"/>
+      <StackPanel x:Name="Messages" Margin="0,12,0,0"/>
+     </StackPanel>
      <StackPanel x:Name="Tasks">
       <TextBlock Text="Activity" Style="{StaticResource Heading}"/>
       <TextBlock x:Name="ActiveTask" Text="No pending tasks" TextWrapping="Wrap"/>
@@ -287,7 +300,7 @@
      </StackPanel>
      <StackPanel x:Name="Memory">
       <TextBlock Text="Personal preferences" Style="{StaticResource Heading}"/>
-      <TextBlock Text="Name and preferred wake phrase · listening unavailable" Style="{StaticResource Hint}"/>
+      <TextBlock Text="Name and greeting · no background wake detection" Style="{StaticResource Hint}"/>
       <WrapPanel>
        <TextBox x:Name="AssistantName" Width="160" MaxLength="32" AutomationProperties.Name="Assistant name"/>
        <TextBox x:Name="Phrase" Width="245" MaxLength="64" AutomationProperties.Name="Preferred wake phrase"/>
@@ -354,7 +367,7 @@
       <TextBlock x:Name="Excerpts" TextWrapping="Wrap" Margin="0,8"/>
       <TextBlock Text="Private session" Style="{StaticResource Heading}"/>
       <TextBlock Text="Hides saved reminders and activity, pauses delivery and disables new saved tasks, settings and file writes. Previously admitted actions can still finish. No command history is stored." Style="{StaticResource Hint}"/>
-      <TextBlock Text="No browser, audio, screen, startup registration, online tools or background monitoring." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Talk grants one microphone request. No background listening, browser access or automatic startup." Style="{StaticResource Hint}"/>
      </StackPanel>
      <StackPanel x:Name="Lists">
       <TextBlock Text="GitHub · local comparison" Style="{StaticResource Heading}"/>
@@ -431,7 +444,7 @@
      <StackPanel x:Name="LanguagePage">
       <TextBlock Text="For speech and pronunciation, open Voice." Style="{StaticResource Hint}"/>
       <TextBlock Text="Explain text locally" Style="{StaticResource Heading}"/>
-      <TextBlock Text="Paste a short compiler error or command, then select the relevant text. Built-in C# help only. No model or microphone is active." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Paste a short compiler error or command, then select the relevant text. This pane uses built-in C# help." Style="{StaticResource Hint}"/>
       <TextBox x:Name="Snippet" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="72" AutomationProperties.Name="Non-sensitive text to explain"/>
       <WrapPanel><Button Content="Explain selection or text" Click="Explain"/><Button Content="Clear text" Click="ClearSnippet"/></WrapPanel>
       <TextBlock x:Name="Explanation" Style="{StaticResource Hint}"/>
@@ -451,7 +464,7 @@
       <TextBlock Text="Local diagnostics" Style="{StaticResource Heading}"/>
       <TextBlock x:Name="DiagnosticsText" LineHeight="26" TextWrapping="Wrap"/>
       <Button Content="Refresh" Click="RefreshPerformance" HorizontalAlignment="Left" Margin="0,12"/>
-      <TextBlock Text="Live readings for this process. No inference workers loaded." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Desktop process only. Speech and chat workers use additional memory while running." Style="{StaticResource Hint}"/>
      </StackPanel>
        </Grid>
       </ScrollViewer>
@@ -464,6 +477,9 @@
      <Border Background="#5705152B" CornerRadius="20" Padding="8" BorderBrush="{StaticResource Rim}" BorderThickness="1">
       <DockPanel>
        <Button DockPanel.Dock="Right" Content="Run   ↵" Padding="21,11" Margin="0" Style="{StaticResource Primary}" Click="Run"/>
+       <Button x:Name="TalkButton" DockPanel.Dock="Right" Content="Talk · 12s" Tag="&#xE720;" Click="Talk" Margin="0,0,7,0" Padding="13,9"
+               AutomationProperties.Name="Talk once using the default microphone for up to 12 seconds"
+               ToolTip="Allow one microphone request, up to 12 seconds. Review before Run. Cancel to discard."/>
        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="21" Margin="11,0,5,0" Foreground="#8CDEFF" VerticalAlignment="Center"/>
        <Grid>
         <TextBlock Text="Ask Darling in English, বাংলা or Banglish" Margin="14,0,0,0" VerticalAlignment="Center" FontSize="16" Foreground="#A3BFD7" IsHitTestVisible="False">
@@ -471,7 +487,7 @@
           <DataTrigger Binding="{Binding Text,ElementName=Input}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
          </Style.Triggers></Style></TextBlock.Style>
         </TextBlock>
-        <TextBox x:Name="Input" FontSize="16" MaxLength="512" Background="Transparent" BorderBrush="Transparent" Margin="0,0,8,0" VerticalContentAlignment="Center" AutomationProperties.Name="Command in English, বাংলা or Banglish" KeyDown="CommandKeyDown"/>
+        <TextBox x:Name="Input" FontSize="16" MaxLength="512" IsUndoEnabled="False" Background="Transparent" BorderBrush="Transparent" Margin="0,0,8,0" VerticalContentAlignment="Center" AutomationProperties.Name="Command in English, বাংলা or Banglish" KeyDown="CommandKeyDown"/>
        </Grid>
       </DockPanel>
      </Border>

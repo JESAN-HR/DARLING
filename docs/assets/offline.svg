@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="30" viewBox="0 0 132 30" role="img" aria-label="Offline capable">
+  <rect x=".5" y=".5" width="131" height="29" rx="14.5" stroke="#A34256" fill="#180F13"/>
+  <g transform="translate(10 7)" fill="none" stroke="#FF809A" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45"><path d="M8 0.6L15 3V7Q15 12.3 8 15.6Q1 12.3 1 7V3Z M5 7.6L7 10L11.3 5.8"/></g>
+  <text x="76" y="19.4" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-weight="600" font-size="12" fill="#FFF0F4">Offline capable</text>
+</svg>

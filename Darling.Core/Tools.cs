@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace Darling.Core;
 
-public enum Effect { Read, Preference, Schedule, Launch, Move, Audio }
+public enum Effect { Read, Preference, Schedule, Launch, Move, Audio, Capture, Chat }
 public record Tool(string Id, Type Schema, Effect Effect, string Permission, int Seconds,
     string Verification, string Recovery = "None");
 public abstract record Step(string ToolId, string Target);
@@ -11,6 +11,8 @@ public sealed record InspectStep(string Id) : Step("control.read",Id);
 public sealed record CompareStep() : Step("lists.compare","pasted-snapshots");
 public sealed record SearchStep(string Folder,string Term) : Step("documents.find",Folder);
 public sealed record SpeakStep(string Reply) : Step("speech.read","local-speaker");
+public sealed record ListenStep(Guid Grant) : Step("mic.once","default-input");
+public sealed record ChatStep() : Step("chat.reply","local-chat");
 public sealed record ShortStep() : Step("style.short", "settings");
 public sealed record ReminderStep(int Minutes, string Body) : Step("reminder.add", "reminders");
 public sealed record AppStep(string AppId) : Step("app.open", AppId);
@@ -24,7 +26,8 @@ public record Plan(Guid Id, Source Origin, int Version, ImmutableArray<Step> Ste
 }
 public record Study(bool Calculator, bool Notepad);
 public record Access(bool Emergency, bool Private, string? StudyFolder = null,
-    Study? Routine = null, string? Demo = null,string? Search = null,string? Window = null);
+    Study? Routine = null, string? Demo = null,string? Search = null,string? Window = null,
+    Guid? Microphone = null);
 
 public static class Registry
 {
@@ -35,6 +38,8 @@ public static class Registry
         new("lists.compare",typeof(CompareStep),Effect.Read,"Pasted snapshots",5,"Completeness and stable IDs"),
         new("documents.find",typeof(SearchStep),Effect.Read,"Selected folder",10,"File and line citations"),
         new("speech.read", typeof(SpeakStep), Effect.Audio, "Explicit read aloud", 30, "SAPI completion", "Mute"),
+        new("mic.once",typeof(ListenStep),Effect.Capture,"One Talk request",12,"Review editable transcript","Cancel"),
+        new("chat.reply",typeof(ChatStep),Effect.Chat,"Text response only",120,"Local model output","Clear chat"),
         new("style.short", typeof(ShortStep), Effect.Preference, "Explicit preference", 3, "Read back SQLite", "Memory"),
         new("reminder.add", typeof(ReminderStep), Effect.Schedule, "Explicit reminder", 3, "Read back ID", "Cancel in Today"),
         new("app.open", typeof(AppStep), Effect.Launch, "Registered app", 8, "Observe app window"),
@@ -65,6 +70,8 @@ public static class Registry
                 SearchStep q => !routine && !access.Private && access.Emergency && access.Search==q.Folder &&
                     q.Folder==q.Target && !string.IsNullOrWhiteSpace(q.Term) && q.Term.Length<=80,
                 SpeakStep s => !routine && s.Reply is { Length: > 0 and <= 2048 },
+                ListenStep l => !routine && !access.Private && l.Grant!=Guid.Empty && access.Microphone==l.Grant,
+                ChatStep => !routine,
                 ShortStep => !routine && !access.Private,
                 ReminderStep r => !routine && !access.Private && r.Minutes is > 0 and <= 10080 &&
                     !string.IsNullOrWhiteSpace(r.Body) && r.Body.Length <= 240 && !r.Body.Any(char.IsControl),

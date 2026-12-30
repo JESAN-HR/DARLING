@@ -2,12 +2,23 @@ namespace Darling.Desktop;
 
 public partial class Panel
 {
-    internal async Task<bool> Smoke(bool play)
+    internal async Task<bool> Smoke(bool play,bool chat=false)
     {
         await Task.Delay(200);
         if(!IsVisible || !ShortcutsReady) return false;
         await Execute("Ekhon koyta baje?");
         if(!LastReply.Contains("Ekhon")) return false;
+        if(chat)
+        {
+            if(!models.HasHearing || !models.HasChat) return false;
+            await Execute("Hey Darling");
+            if(!LastReply.Contains("I'm here")) return false;
+            await Execute("Can you hear me?");
+            if(!LastReply.Contains("mic is off")) return false;
+            await Execute("Which city is the capital of France? Answer in one word.");
+            return Chat.IsVisible && LastReply.Contains("Paris",StringComparison.OrdinalIgnoreCase)
+                && !LastReply.Contains("[end of text]") && Messages.Children.Count==12;
+        }
         SelectPage("Voice");
         if(!VoicePage.IsVisible) return false;
         if(play)

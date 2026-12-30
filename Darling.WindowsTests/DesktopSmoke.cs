@@ -69,6 +69,20 @@ internal static partial class Program
                 Check(panel.IsStopped,"WM_HOTKEY stops dispatch");
                 Click(panel,"_Rearm");
                 Click(panel,"Use local defaults");
+                await panel.Execute("Hey Darling");
+                Check(panel.LastReply.Contains("I'm here"),"greeting gets a direct response");
+                await panel.Execute("Can you hear me?");
+                Check(panel.LastReply.Contains("mic is off") || panel.LastReply.Contains("speech input pack is missing"),"typed question reports mic status");
+                Click(panel,"Chat");
+                Check(panel.Messages.Children.Count==8,"session chat turns");
+                if(!panel.ChatInfo.Text.Contains("one mic request"))
+                {
+                    Click(panel,"Talk · 12s");
+                    Check(panel.LastReply.Contains("pack missing") && !panel.IsBusy,"absent speech pack preserves typing");
+                }
+                Click(panel,"Clear chat");
+                Check(panel.Messages.Children.Count==0,"clear chat");
+                Click(panel,"Today");
                 await panel.Execute("এখন কয়টা বাজে?");
                 Check(panel.LastReply.Contains("এখন"),"Bangla clock on WPF thread");
                 await panel.Execute("Short kore bolo");
@@ -76,7 +90,7 @@ internal static partial class Program
                 await panel.Execute("Remind me in 1 minute: synthetic test");
                 Check(store.Reminders().Single().Body=="synthetic test","schedule via panel");
                 await panel.Execute("How do I open Calculator?");
-                Check(panel.LastReply.Contains("Which command"),"explanation does not launch");
+                Check(panel.LastReply.Contains("Chat pack missing") || panel.Messages.Children.Count==4,"explanation does not launch");
                 if (args.Contains("--calculator"))
                 {
                     bool existing = Launcher.WindowsFor("calculator").Count != 0;

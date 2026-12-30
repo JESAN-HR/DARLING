@@ -28,6 +28,17 @@ public sealed class LocalSpeech
         throw new NotSupportedException("No supported offline desktop voice.");
     }
 
+    internal static byte[] CommandFixture(string text)
+    {
+        dynamic voice = Voice();
+        dynamic memory = Create("SAPI.SpMemoryStream");
+        memory.Format.Type = 18; // SAFT16kHz16BitMono
+        voice.AllowAudioOutputFormatChangesOnNextSet = false;
+        voice.AudioOutputStream = memory;
+        voice.Speak(text, NotXml);
+        return Microphone.Wave((byte[])memory.GetData());
+    }
+
     internal static (string Name,int Size) SynthesizeFixture()
     {
         dynamic voice = Voice();

@@ -32,6 +32,6 @@ public static class Diagnostics
         var drive = new DriveInfo(Path.GetPathRoot(paths.Root)!);
         return $"{RuntimeInformation.OSDescription} · {RuntimeInformation.OSArchitecture} · {(Supported ? "compatible" : "unsupported")}\n" +
                $"RAM    {ram}\nData drive    {drive.AvailableFreeSpace / 1073741824} GiB free\n" +
-               $".NET    {Environment.Version} · CPU only · Models unloaded";
+               $".NET    {Environment.Version} · CPU only · Models on demand";
     }
 }

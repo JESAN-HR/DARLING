@@ -4,7 +4,7 @@
 
 - .NET SDK 10.0.404 and Windows Desktop 10.0.15 tested. Use current security patches. Windows Desktop and WPF are installed prerequisites under MIT with third-party notices. See [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/overview/) and [.NET servicing](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). No external NuGet packages in the desktop solution.
 - Windows x64 build 19045 or later is the compatibility gate. Prefer a supported, patched OS. Windows supplies DPAPI, SAPI, UI Automation and [system SQLite](https://learn.microsoft.com/en-us/windows/apps/develop/data-access/sqlite-data-access). SQLite upstream is public domain. These system components are not redistributed. On the test machine winsqlite3.dll reported 3.53.4, 1,181,512 bytes, SHA-256 A9148FBBBB59E40E0BE60B6F0F85D286AC55A4558A8A3B1E4CCDCAC41BFACFAB. The hash is an inventory observation for this Windows build.
-- No cloud API, account, background detector, recording service, LLM or transcription model. A wake phrase preference does not activate listening.
+- No cloud API, account, background detector or recording service. Local chat and transcription are optional packs. A wake phrase preference does not activate listening.
 
 ## Optional isolated voice worker
 
@@ -20,3 +20,17 @@ The [manifest](../voice/manifest.json) records exact HTTPS sources, byte lengths
 This local build is for the owner's use. Before public redistribution, review component notices, include applicable license texts and corresponding source for GPL components and the linked worker, and audit any additional model terms. No redistribution or publication performed. No voice cloning, training or user speech samples.
 
 The voice pack is optional. Close DARLING and move the entire Voice subfolder out of the portable directory for a model-free run. Restore only a verified pack to re-enable it. For a damaged pack rebuild into a clean output folder from verified cache files. No dynamic DLL path from user text and no unrestricted model imports.
+
+## Optional chat and microphone packs
+
+The [local model manifest](../local/manifest.json) records exact pinned URLs, byte counts and SHA-256 digests. [Setup and observed performance](LOCAL-AI.md) describe the Windows CPU builds.
+
+| Component | Upstream and revision | Terms |
+| --- | --- | --- |
+| whisper.cpp | [b5907 Windows x64 CPU](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907) | MIT |
+| Whisper multilingual Base and Small Q5_1 | [ggerganov conversions](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1) | MIT |
+| llama.cpp | [b13833 Windows x64 CPU](https://github.com/ggml-org/llama.cpp/releases/tag/b13833) | MIT, LLVM OpenMP notice included with the selected libraries |
+| Qwen3 4B Q4_K_M | [Official Qwen GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF/tree/bc640142c66e1fdd12af0bd68f40445458f3869b) | Apache 2.0 |
+| Qwen3 1.7B Q4_K_M | [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222) | Apache 2.0 |
+
+The installer excludes model servers and RPC plugins. Neither downloads nor credentials are required at runtime. Audit all upstream and bundled component notices before any redistribution. No weights or native runtime binaries are tracked in git.

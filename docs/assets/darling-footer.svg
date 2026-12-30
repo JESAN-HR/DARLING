@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 280" width="1600" height="280" role="img" aria-labelledby="title desc">
+  <title id="title">DARLING — The Mind Behind Your Screen</title>
+  <desc id="desc">The DARLING wordmark above a rose-lit horizon, with a single rising star.</desc>
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="#FFF1DE"/><stop offset=".08" stop-color="#FF8A86"/><stop offset=".25" stop-color="#FF244F" stop-opacity=".7"/><stop offset=".62" stop-color="#C50030" stop-opacity=".25"/><stop offset="1" stop-color="#D5002E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#08080C"/><stop offset="1" stop-color="#240C12"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#FF2E75" stop-opacity="0"/><stop offset=".3" stop-color="#FF2E75"/>
+      <stop offset=".5" stop-color="#FFF7E8"/><stop offset=".7" stop-color="#FF2E75"/><stop offset="1" stop-color="#FF2E75" stop-opacity="0"/>
+    </linearGradient>
+    <path id="spark" d="M0-15C1-3 2-1 13 0C2 1 1 3 0 15C-1 3-2 1-13 0C-2-1-1-3 0-15Z" fill="currentColor"/>
+    <path id="arc" d="M-120 320Q800 150 1720 320" fill="none"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H1600V280H0Z"/>
+  <ellipse cx="800" cy="258" rx="940" ry="217" fill="url(#glow)" opacity=".54"/>
+  <path stroke="#FFDEDF" stroke-linecap="round" stroke-width="1.1" opacity="0.28" d="M1550 87h.1M401 80h.1M1404 228h.1M10 188h.1M8 162h.1M0 65h.1M140 27h.1M227 66h.1M38 202h.1M1310 40h.1M136 80h.1M1137 135h.1M265 12h.1M1266 222h.1M1493 128h.1M1118 111h.1M139 37h.1M155 117h.1M1490 101h.1M1582 9h.1M83 158h.1M1005 240h.1M1521 16h.1M1491 193h.1M1234 137h.1M475 5h.1M1234 52h.1M988 213h.1M408 36h.1M1276 250h.1M1598 68h.1M1245 86h.1M0 164h.1M1222 200h.1M1284 254h.1M136 16h.1M1399 225h.1M191 13h.1M1320 185h.1M236 20h.1M18 217h.1M1479 90h.1M621 19h.1M1245 11h.1M395 43h.1M1502 40h.1M1433 103h.1M4 148h.1M302 21h.1M1445 25h.1M166 43h.1M76 25h.1M427 83h.1M1307 157h.1M1301 221h.1M1284 185h.1"/>
+  <path stroke="#FFCCBF" stroke-linecap="round" stroke-width="1.6" opacity="0.42" d="M419 93h.1M236 9h.1M357 5h.1M1191 228h.1M1203 197h.1M1437 166h.1M61 260h.1M237 51h.1M1149 108h.1M252 123h.1M27 181h.1M1227 30h.1M398 3h.1M887 22h.1M415 24h.1M1044 222h.1"/>
+  <path stroke="#FFA7B9" stroke-linecap="round" stroke-width="2.15" opacity="0.52" d="M1402 61h.1M1310 233h.1M1196 76h.1M1513 247h.1M1339 6h.1M996 19h.1M23 132h.1M1481 130h.1M1412 125h.1M1141 120h.1M284 32h.1"/>
+  <path stroke="#FFEADF" stroke-linecap="round" stroke-width="2.5" opacity="0.84" d="M1140 109h.1M348 99h.1M1578 101h.1M1356 68h.1M175 40h.1M1334 63h.1M1266 237h.1M148 84h.1M1435 9h.1M32 24h.1M1205 154h.1M1232 217h.1"/>
+  <g stroke="url(#rim)">
+    <use xlink:href="#arc" transform="translate(0 -19) rotate(4 800 235)" opacity=".26"/>
+    <use xlink:href="#arc" transform="translate(0 -19) rotate(-4 800 235)" opacity=".26"/>
+    <use xlink:href="#arc" transform="translate(0 -8)" opacity=".55"/>
+    <use xlink:href="#arc" transform="translate(0 -4)" opacity=".4"/>
+  </g>
+  <path d="M-120 320Q800 150 1720 320Z" fill="#08080C"/>
+  <use xlink:href="#arc" stroke="url(#rim)" stroke-width="2"/>
+  <ellipse cx="800" cy="235" rx="430" ry="46" fill="url(#glow)"/>
+  <path d="M225 235H1375" stroke="url(#rim)" opacity=".62"/>
+  <use xlink:href="#spark" transform="translate(800 235) scale(1.83)" color="#FFF"/>
+  <use xlink:href="#spark" transform="translate(365 79)" color="#FF9DAA"/>
+  <use xlink:href="#spark" transform="translate(1235 79)" color="#FF9DAA"/>
+  <path d="M145 79H345M385 79H492M1108 79H1215M1255 79H1455" stroke="url(#rim)" opacity=".65"/>
+  <g transform="translate(541 49) scale(.6)" color="#FFF6F6">
+    <path d="M3 0H36C106 0 106 100 36 100H3Z M129 100L176 0L223 100M152 56H199 M278 100V0H327C372 0 372 55 327 55H279M320 55L359 100 M421 0V100H490 M551 0V100 M622 100V0L709 100V0 M860 17A52 52 0 1 0 859 84V54H821" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square" stroke-linejoin="round"/>
+  </g>
+  <text text-anchor="middle" x="800" y="169" fill="#FFABC2" font-size="38" font-style="italic" font-family="Georgia, 'Times New Roman', serif" letter-spacing="1.6">The Mind Behind Your Screen</text>
+</svg>

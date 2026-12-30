@@ -13,7 +13,7 @@ public static class Program
             MessageBox.Show("DARLING needs Windows x64 build 19045 or newer.");
             return;
         }
-        bool smoke=args is ["--smoke"] or ["--smoke","--play"];
+        bool smoke=args is ["--smoke"] or ["--smoke","--play" or "--chat"];
         string user = WindowsIdentity.GetCurrent().User!.Value;
         using var single = new Mutex(true, @"Local\Darling.Desktop." + user, out bool first);
         if (!first) { MessageBox.Show("DARLING is already running. Use its tray icon."); return; }
@@ -37,7 +37,7 @@ public static class Program
             {
                 app.Dispatcher.BeginInvoke(async () =>
                 {
-                    try { Environment.ExitCode=await window.Smoke(args.Length==2) ? 0 : 1; }
+                    try { Environment.ExitCode=await window.Smoke(args.Contains("--play"),args.Contains("--chat")) ? 0 : 1; }
                     finally { app.Shutdown(); }
                 });
             }

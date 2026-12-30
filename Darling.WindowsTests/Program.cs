@@ -67,6 +67,7 @@ internal static partial class Program
                 Check(store.Reminders().Length==0 && store.Preferences==new Settings() && store.History().Length==0,"clear records");
             }
             if(args.Contains("--worker")) RunWorker(paths).GetAwaiter().GetResult();
+            if(args.Contains("--models")) ModelTests(args).GetAwaiter().GetResult();
             if (args.Contains("--speech"))
             {
                 var voice = LocalSpeech.SynthesizeFixture();
