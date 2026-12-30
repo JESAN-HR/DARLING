@@ -1,0 +1,490 @@
+<Window x:Class="Darling.Desktop.Panel"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="DARLING    ·    The Mind Behind Your Screen" Width="858" Height="764" MinWidth="680" MinHeight="246"
+ WindowStyle="None" AllowsTransparency="True" ResizeMode="CanResizeWithGrip" Background="Transparent"
+ WindowStartupLocation="CenterScreen" Foreground="#F4FBFF" FontFamily="Segoe UI Variable Text, Segoe UI, Nirmala UI"
+ FontSize="14" PreviewKeyDown="KeyPressed" UseLayoutRounding="True">
+ <Window.Resources>
+  <SolidColorBrush x:Key="Coral" Color="#8DDEFF"/>
+  <SolidColorBrush x:Key="Quiet" Color="#CEDFEE"/>
+  <LinearGradientBrush x:Key="Rim" StartPoint=".15,0" EndPoint=".8,1">
+   <GradientStop Color="#ACF1FFFF" Offset="0"/><GradientStop Color="#245AC9FF" Offset=".42"/>
+   <GradientStop Color="#12B2D5FF" Offset=".68"/><GradientStop Color="#608AEAFF" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="Ice" StartPoint=".1,0" EndPoint=".82,1">
+   <GradientStop Color="#B4F3FF" Offset="0"/><GradientStop Color="#70CBFF" Offset=".6"/><GradientStop Color="#65AEFF" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ButtonGlass" StartPoint="0,0" EndPoint=".2,1">
+   <GradientStop Color="#384270A4"/><GradientStop Color="#3025507A" Offset="1"/>
+  </LinearGradientBrush>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#F5FCFF"/><Setter Property="Background" Value="{StaticResource ButtonGlass}"/>
+   <Setter Property="BorderBrush" Value="#409DDCFF"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Margin" Value="0,4,8,4"/><Setter Property="Padding" Value="14,9"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Plate" CornerRadius="13" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+       <Grid><Border x:Name="Sheen" Background="Transparent" CornerRadius="10" Margin="-6,-4"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center">
+         <TextBlock x:Name="Glyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{TemplateBinding Tag}" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
+         <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+        </StackPanel>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/></Trigger>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="#93E2FF"/><Setter TargetName="Sheen" Property="Background" Value="#16BBF3FF"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Plate" Property="BorderBrush" Value="White"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Plate" Property="Opacity" Value=".7"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".48"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="{StaticResource Ice}"/><Setter Property="Foreground" Value="#061831"/>
+   <Setter Property="BorderBrush" Value="#B8ECFF"/>
+  </Style>
+  <Style x:Key="Chrome" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+   <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="0"/>
+   <Setter Property="Margin" Value="1,0"/>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Padding" Value="11,9"/><Setter Property="Foreground" Value="#F7FAFF"/>
+   <Setter Property="Background" Value="#5A041127"/><Setter Property="CaretBrush" Value="White"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="#558CC7FA"/>
+   <Setter Property="Margin" Value="0,4,8,4"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+    <Border x:Name="Field" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" Background="{TemplateBinding Background}">
+     <ScrollViewer x:Name="PART_ContentHost"/>
+    </Border>
+    <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="#B7ECFF"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="CheckBox">
+   <Setter Property="Foreground" Value="#EFF7FF"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Margin" Value="0,7,14,7"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+    <DockPanel VerticalAlignment="Center">
+     <Border x:Name="Track" Width="34" Height="20" CornerRadius="10" BorderThickness="1" Background="#45081731" BorderBrush="#6BA1CBF4" Margin="0,0,8,0">
+      <Ellipse x:Name="Dot" Fill="#BFD6EB" Width="12" Height="12" HorizontalAlignment="Left" Margin="3,0"/>
+     </Border>
+     <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+    </DockPanel>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="#2482E5"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Dot" Property="Fill" Value="White"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="White"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBox">
+   <Setter Property="Padding" Value="10,8"/><Setter Property="Margin" Value="0,4,12,4"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+    <Grid>
+     <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+       <Border CornerRadius="10" Background="#690A1E3D" BorderBrush="#639FD3FF" BorderThickness="1"><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" Foreground="#BCE7FF" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0"/></Border>
+      </ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center" Margin="11,9,25,9" IsHitTestVisible="False"/>
+     <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
+      <Border Background="#112945" BorderBrush="#5888AC" BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="{Binding ActualWidth,ElementName=Toggle}">
+       <ScrollViewer MaxHeight="230"><ItemsPresenter/></ScrollViewer>
+      </Border>
+     </Popup>
+    </Grid>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ComboBoxItem">
+   <Setter Property="Foreground" Value="#EBF6FF"/><Setter Property="Padding" Value="10,7"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+    <Border x:Name="Item" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Item" Property="Background" Value="#27649F"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="Slider">
+   <Setter Property="IsMoveToPointEnabled" Value="True"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+    <Grid Height="22" Background="Transparent">
+     <Border Background="#46122C50" BorderBrush="#479CE4FC" BorderThickness="1" Height="6" CornerRadius="3"/>
+     <Track x:Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+      <Track.DecreaseRepeatButton>
+       <RepeatButton Command="Slider.DecreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton">
+        <Border CornerRadius="3" Height="5" Background="{StaticResource Ice}" Margin="0,0,-6,0"/>
+       </ControlTemplate></RepeatButton.Template></RepeatButton>
+      </Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb Width="16" Height="16"><Thumb.Template><ControlTemplate TargetType="Thumb">
+       <Ellipse Stroke="White" StrokeThickness="1.5" Fill="{StaticResource Ice}"/>
+      </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton>
+       <RepeatButton Command="Slider.IncreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton>
+      </Track.IncreaseRepeatButton>
+     </Track>
+     <Border x:Name="SliderFocus" Visibility="Hidden" BorderBrush="#AFDEFF" BorderThickness="1" IsHitTestVisible="False" Margin="-2" CornerRadius="11"/>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="SliderFocus" Property="Visibility" Value="Visible"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="ScrollBar">
+   <Setter Property="Width" Value="7"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+    <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+     <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Width="5" CornerRadius="2.5" Background="#62C2E2FF" Margin="0,2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    </Track>
+   </ControlTemplate></Setter.Value></Setter>
+   <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+  </Style>
+  <Style x:Key="Heading" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,12,0,8"/>
+  </Style>
+  <Style x:Key="Hint" TargetType="TextBlock">
+   <Setter Property="Foreground" Value="{StaticResource Quiet}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4,0,9"/>
+  </Style>
+ </Window.Resources>
+ <Border BorderBrush="{StaticResource Rim}" BorderThickness="1.25" CornerRadius="29" Margin="2" SnapsToDevicePixels="True">
+  <Grid>
+   <Border x:Name="GlassLayer" CornerRadius="28" Opacity=".77">
+    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".85,1">
+     <GradientStop Color="#25466B" Offset="0"/><GradientStop Color="#101F3A" Offset=".37"/>
+     <GradientStop Color="#08162E" Offset=".78"/><GradientStop Color="#16365B" Offset="1"/>
+    </LinearGradientBrush></Border.Background>
+   </Border>
+   <Border CornerRadius="28" IsHitTestVisible="False">
+    <Border.Background><RadialGradientBrush Center=".92,.06" GradientOrigin=".92,.06" RadiusX=".55" RadiusY=".56">
+     <GradientStop Color="#3937BDFE"/><GradientStop Offset="1" Color="#000974FD"/>
+    </RadialGradientBrush></Border.Background>
+   </Border>
+   <Grid Margin="23,15,23,14">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel Background="Transparent" MouseLeftButtonDown="MoveWindow" Margin="0,0,0,13">
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+      <Button x:Name="MuteButton" Content="_Mute" Click="Mute" Visibility="Collapsed"/>
+      <Button Content="_Cancel" Click="Cancel" ToolTip="Cancel all queued and active work"/>
+      <Button x:Name="RearmButton" Content="_Rearm" Click="Rearm" Visibility="Collapsed"/>
+      <Button Content="■   _Stop" Foreground="White" Background="#D4B01F40" BorderBrush="#BDFF90A7" Click="StopClick" AutomationProperties.Name="Emergency Stop"/>
+      <Button x:Name="ExpandButton" Style="{StaticResource Chrome}" Content="&#xE73F;" Click="Expand" AutomationProperties.Name="Toggle compact view" ToolTip="Compact view"/>
+      <Button Style="{StaticResource Chrome}" Content="&#xE921;" Click="Minimize" AutomationProperties.Name="Minimize" ToolTip="Minimize"/>
+      <Button Style="{StaticResource Chrome}" Content="&#xE8BB;" Click="HidePanel" AutomationProperties.Name="Hide to tray" ToolTip="Hide to tray"/>
+     </StackPanel>
+     <Button Click="HidePanel" Padding="2" Background="Transparent" BorderBrush="Transparent" ToolTip="Return to floating orb" AutomationProperties.Name="Return to floating orb">
+      <Viewbox Width="51" Height="51"><ContentControl x:Name="Mark"/></Viewbox>
+     </Button>
+     <StackPanel VerticalAlignment="Center" Margin="4,0">
+      <TextBlock Text="D A R L I N G" FontSize="17" FontWeight="SemiBold"/>
+      <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+       <Ellipse x:Name="StateDot" Fill="#72F0DC" Width="7" Height="7" Margin="1,1,7,0"/>
+       <TextBlock x:Name="State" FontSize="12" Foreground="#D6F6FF" Text="Ready" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
+     </StackPanel>
+    </DockPanel>
+    <Grid Grid.Row="1" x:Name="Desk">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="168"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <DockPanel Margin="0,0,16,0">
+      <StackPanel DockPanel.Dock="Bottom" Margin="7,8,0,0">
+       <CheckBox x:Name="PrivateBox" Content="Private session" Click="Privacy" FontSize="13" ToolTip="Hide reminders and pause saving"/>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+       <StackPanel x:Name="Nav">
+        <StackPanel.Resources>
+         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+          <Setter Property="Padding" Value="12,11"/><Setter Property="FontSize" Value="14"/>
+          <Setter Property="Margin" Value="0,2,3,2"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
+         </Style>
+        </StackPanel.Resources>
+        <Button Content="Today" Tag="&#xE80F;" Click="Navigate"/>
+        <Button Content="Tasks" Tag="&#xE9D5;" Click="Navigate"/>
+        <Button Content="Memory" Tag="&#xE8F1;" Click="Navigate"/>
+        <Button Content="Routines" Tag="&#xE895;" Click="Navigate"/>
+        <Button Content="Voice" Tag="&#xE767;" Click="Navigate"/>
+        <Button Content="Language" Tag="&#xE774;" Click="Navigate"/>
+        <Button Content="Lists" Tag="&#xE8FD;" Click="Navigate"/>
+        <Button Content="Access" Tag="&#xE72E;" Click="Navigate"/>
+        <Button Content="Performance" Tag="&#xE9D9;" Click="Navigate"/>
+       </StackPanel>
+      </ScrollViewer>
+     </DockPanel>
+     <Border Grid.Column="1" x:Name="Dashboard" Background="#30051930" BorderBrush="#409BC9F5" BorderThickness="1" CornerRadius="22" Padding="21,14,9,16">
+      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
+       <Grid x:Name="Pages" Margin="0,0,12,0">
+        <StackPanel x:Name="Today">
+         <Border CornerRadius="18" Padding="20,15" BorderBrush="{StaticResource Rim}" BorderThickness="1" Margin="0,4,0,12">
+          <Border.Background>
+           <LinearGradientBrush StartPoint="0,1" EndPoint="1,0">
+            <GradientStop Color="#30245DA3"/><GradientStop Color="#475084BF" Offset=".58"/><GradientStop Color="#7065C8FF" Offset="1"/>
+           </LinearGradientBrush>
+          </Border.Background>
+          <Grid>
+           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+           <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="TodayTitle" Foreground="#A6E6FF" FontWeight="SemiBold" FontSize="13"/>
+            <TextBlock x:Name="Greeting" Text="Good evening" FontWeight="SemiBold" FontSize="30" Margin="0,5,0,5" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Brief" TextWrapping="Wrap" FontSize="14" Foreground="#E0F3FF"/>
+           </StackPanel>
+           <Grid Grid.Column="1" Height="112">
+            <Ellipse Width="112" Height="112" Stroke="#5896D9FF" StrokeThickness=".8"/>
+            <Ellipse Width="98" Height="98" Fill="#1DA2CEFF" Stroke="#75C9E9FF" StrokeThickness="1"/>
+            <Image Source="Assets/Snowflake.png" RenderOptions.BitmapScalingMode="HighQuality" Width="89" Height="89"/>
+           </Grid>
+          </Grid>
+         </Border>
+         <DockPanel Margin="0,3,0,5">
+          <CheckBox x:Name="FocusMode" DockPanel.Dock="Right" Content="Focus mode" Click="ToggleFocus" ToolTip="Pause searches, speech and reminder popups"/>
+          <TextBlock Text="Quick actions" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
+         </DockPanel>
+         <WrapPanel Margin="0,0,0,8">
+          <Button Content="Open Calculator" Tag="&#xE8EF;" Click="Example"/>
+          <Button Content="এখন কয়টা বাজে?" Tag="&#xE823;" Click="Example"/>
+          <Button Content="PDF gula shajao" Tag="&#xE8B7;" Click="Example"/>
+         </WrapPanel>
+         <Border BorderBrush="#39BCDCFF" BorderThickness="0,1,0,1" Padding="0,0,0,15" Margin="0,6,0,8">
+          <StackPanel>
+           <DockPanel><Button Content="＋  Add" Click="AddReminder" DockPanel.Dock="Right" Padding="12,5" Margin="0,9,0,2"/>
+            <TextBlock Text="Reminders" Style="{StaticResource Heading}"/>
+           </DockPanel>
+           <StackPanel x:Name="Reminders"/>
+          </StackPanel>
+         </Border>
+         <Border x:Name="Welcome" Background="#222F96D6" CornerRadius="14" Padding="15,11" Margin="0,5,0,8">
+          <DockPanel>
+           <Button Content="Use local defaults" Click="WelcomeDone" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13" Margin="12,0,0,0"/>
+           <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Private by default" FontWeight="SemiBold"/>
+            <TextBlock x:Name="WelcomeText" Foreground="#D1EBFA" TextWrapping="Wrap" FontSize="13" Margin="0,3,0,0"/>
+           </StackPanel>
+          </DockPanel>
+         </Border>
+         <TextBlock Text="Command guide" Style="{StaticResource Heading}"/>
+         <TextBlock Text="Try “Remind me in 1 minute: stretch” or use a phrase below." Style="{StaticResource Hint}"/>
+         <TextBlock x:Name="Aliases" TextWrapping="Wrap" Foreground="#E0EFFD" LineHeight="28"/>
+        </StackPanel>
+     <StackPanel x:Name="Tasks">
+      <TextBlock Text="Activity" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="ActiveTask" Text="No pending tasks" TextWrapping="Wrap"/>
+      <Border x:Name="ReviewBox" Visibility="Collapsed" BorderBrush="{StaticResource Coral}" BorderThickness="1" CornerRadius="9" Padding="12" Margin="0,10">
+       <StackPanel>
+        <TextBlock Text="Review PDF moves" FontWeight="SemiBold" FontSize="17"/>
+        <TextBlock x:Name="Details" TextWrapping="Wrap" Margin="0,9" LineHeight="22"/>
+        <WrapPanel><Button Content="_Deny" Click="Deny"/><Button x:Name="ApproveButton" Content="Approve exact moves" Style="{StaticResource Primary}" Click="Approve"/></WrapPanel>
+       </StackPanel>
+      </Border>
+      <WrapPanel><Button Content="Organize PDFs" Click="Example"/><Button Content="Undo moves" Click="Example"/></WrapPanel>
+      <TextBlock x:Name="Recovery" Style="{StaticResource Hint}"/>
+      <TextBlock Text="Recent tasks" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="History" LineHeight="23" TextWrapping="Wrap"/>
+     </StackPanel>
+     <StackPanel x:Name="Memory">
+      <TextBlock Text="Personal preferences" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Name and preferred wake phrase · listening unavailable" Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <TextBox x:Name="AssistantName" Width="160" MaxLength="32" AutomationProperties.Name="Assistant name"/>
+       <TextBox x:Name="Phrase" Width="245" MaxLength="64" AutomationProperties.Name="Preferred wake phrase"/>
+      </WrapPanel>
+      <WrapPanel>
+       <ComboBox x:Name="LanguageChoice" Width="130" AutomationProperties.Name="Reply language"/>
+       <CheckBox x:Name="Short" Content="Short replies"/><CheckBox x:Name="Reduced" Content="Reduced motion"/>
+      </WrapPanel>
+      <WrapPanel>
+       <CheckBox x:Name="QuietHours" Content="Quiet hours"/>
+       <ComboBox x:Name="StartHour" Width="72" AutomationProperties.Name="Quiet start hour"/>
+       <TextBlock Text="to   " VerticalAlignment="Center"/>
+       <ComboBox x:Name="EndHour" Width="72" AutomationProperties.Name="Quiet end hour"/>
+       <TextBlock Text="Local time · 24 hours" VerticalAlignment="Center"/>
+      </WrapPanel>
+      <TextBlock Text="Command  Ctrl+Alt     /     Stop  Ctrl+Alt+Shift" Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <ComboBox x:Name="PanelKey" Width="130" AutomationProperties.Name="Command shortcut"/>
+       <ComboBox x:Name="StopKey" Width="130" AutomationProperties.Name="Stop shortcut"/>
+       <Button Content="Save preferences" Click="Save" Style="{StaticResource Primary}"/>
+      </WrapPanel>
+      <TextBlock Text="Your local data" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="DataFolder" Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <Button Content="Export preferences" Click="Export"/><Button Content="Reset preferences" Click="Reset"/>
+       <Button Content="Clear records…" Click="Clear"/>
+      </WrapPanel>
+     </StackPanel>
+     <StackPanel x:Name="Routines">
+      <TextBlock Text="Study mode" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Choose apps to open on your explicit study command. Nothing starts in the background." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <CheckBox x:Name="StudyCalc" Content="Calculator"/><CheckBox x:Name="StudyNotes" Content="Notepad"/>
+       <Button Content="Save study apps" Click="SaveRoutine"/>
+      </WrapPanel>
+      <TextBlock Text="Optional study folder · local drive only, 15 minutes" Style="{StaticResource Hint}"/>
+      <TextBlock x:Name="FolderLabel" TextWrapping="Wrap"/>
+      <WrapPanel><Button Content="Choose folder…" Click="ChooseFolder"/><Button Content="Revoke access" Click="Revoke"/></WrapPanel>
+      <Button Content="Start study mode" Style="{StaticResource Primary}" Click="Example" HorizontalAlignment="Left" Margin="0,14"/>
+     </StackPanel>
+     <StackPanel x:Name="Access">
+      <TextBlock Text="Disposable PDF workspace" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Grant for 15 minutes. First use creates eight blank sample PDFs in a new local demo folder. Only sample names are eligible. Each move needs separate review." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <Button Content="Grant Sample 1" CommandParameter="1" Click="Grant"/><Button Content="Grant Sample 2" CommandParameter="2" Click="Grant"/>
+       <Button Content="Revoke all" Click="Revoke"/>
+      </WrapPanel>
+      <TextBlock x:Name="Granted" TextWrapping="Wrap" Margin="0,10"/>
+      <WrapPanel><Button Content="Organize PDFs" Click="Example" Style="{StaticResource Primary}"/><Button Content="Undo moves" Click="Example"/></WrapPanel>
+      <TextBlock Text="One Calculator button" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Allow reading a single button label under your pointer within 45 seconds. No screenshot, clicks or typing." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <Button Content="Grant one read" Click="GrantButton"/>
+       <TextBlock x:Name="ButtonScope" Text="No window access" VerticalAlignment="Center"/>
+      </WrapPanel>
+      <TextBlock Text="Find local text" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Allow a non-sensitive folder for 10 minutes. Reads UTF-8 .txt and .md files up to 128 KiB among the first 100 files, without subfolders. Shows up to 20 excerpts." Style="{StaticResource Hint}"/>
+      <TextBlock x:Name="SearchScope" Text="No search access" TextWrapping="Wrap"/>
+      <WrapPanel>
+       <Button Content="Choose search folder" Click="SelectSearch"/>
+       <TextBox x:Name="QueryText" Width="205" MaxLength="80" AutomationProperties.Name="Literal search term"/>
+       <Button Content="Search" Click="FindText"/>
+      </WrapPanel>
+      <TextBlock x:Name="Excerpts" TextWrapping="Wrap" Margin="0,8"/>
+      <TextBlock Text="Private session" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Hides saved reminders and activity, pauses delivery and disables new saved tasks, settings and file writes. Previously admitted actions can still finish. No command history is stored." Style="{StaticResource Hint}"/>
+      <TextBlock Text="No browser, audio, screen, startup registration, online tools or background monitoring." Style="{StaticResource Hint}"/>
+     </StackPanel>
+     <StackPanel x:Name="Lists">
+      <TextBlock Text="GitHub · local comparison" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Paste two complete JSON snapshots from the same time. Format in docs/LISTS.md. No network calls or account changes." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Expected GitHub login and numeric owner ID"/>
+      <WrapPanel>
+       <TextBox x:Name="OwnerLogin" Width="220" MaxLength="39" TextChanged="ListChanged" AutomationProperties.Name="Expected GitHub login"/>
+       <TextBox x:Name="OwnerNumber" Width="175" MaxLength="19" TextChanged="ListChanged" AutomationProperties.Name="Expected owner ID"/>
+      </WrapPanel>
+      <TextBlock Text="Following JSON"/>
+      <TextBox x:Name="Following" TextChanged="ListChanged" Height="56" MaxLength="1000000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Following JSON"/>
+      <TextBlock Text="Followers JSON"/>
+      <TextBox x:Name="Followers" TextChanged="ListChanged" Height="56" MaxLength="1000000" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Followers JSON"/>
+      <WrapPanel>
+       <Button Content="Compare" Click="CompareLists" Style="{StaticResource Primary}"/>
+       <TextBox x:Name="Filter" Width="145" MaxLength="39" AutomationProperties.Name="Login filter"/>
+       <Button Content="Filter" Click="FilterLists"/>
+       <Button Content="Clear lists" Click="CloseLists"/>
+      </WrapPanel>
+      <TextBlock x:Name="ComparisonText" TextWrapping="Wrap" Margin="0,10"/>
+     </StackPanel>
+     <StackPanel x:Name="VoicePage">
+      <TextBlock Text="Voice Settings" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="VoiceName" TextWrapping="Wrap" Foreground="#86E3D5" AutomationProperties.LiveSetting="Polite"/>
+      <WrapPanel Margin="0,6">
+       <ComboBox x:Name="VoiceSelect" Width="290" SelectionChanged="VoiceChanged" AutomationProperties.Name="Offline voice or text only"/>
+       <ComboBox x:Name="SampleLanguage" Width="135" SelectionChanged="VoiceChanged" AutomationProperties.Name="Sample language"/>
+      </WrapPanel>
+      <WrapPanel>
+       <Button Content="Test Darling's Voice" Style="{StaticResource Primary}" Click="TestVoice"/>
+       <Button Content="Read last reply" Click="ReadReply"/>
+       <Button Content="Mute" Click="Mute"/>
+      </WrapPanel>
+      <TextBlock x:Name="SampleLine" TextWrapping="Wrap" Margin="0,8" FontStyle="Italic"/>
+      <Grid Margin="0,7">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="32"/><RowDefinition Height="32"/><RowDefinition Height="32"/></Grid.RowDefinitions>
+       <TextBlock Text="Pitch · semitones"/><Slider x:Name="VoicePitch" Grid.Column="1" Minimum="-4" Maximum="4" IsSnapToTickEnabled="True" AutomationProperties.Name="Pitch"/>
+       <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{Binding Value,ElementName=VoicePitch}"/>
+       <TextBlock Grid.Row="1" Text="Speed · %"/><Slider x:Name="VoiceSpeed" Grid.Row="1" Grid.Column="1" Minimum="75" Maximum="130" IsSnapToTickEnabled="True" AutomationProperties.Name="Speed"/>
+       <TextBlock Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" Text="{Binding Value,ElementName=VoiceSpeed}"/>
+       <TextBlock Grid.Row="2" Text="Volume · %"/><Slider x:Name="VoiceVolume" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" AutomationProperties.Name="Voice volume"/>
+       <TextBlock Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" Text="{Binding Value,ElementName=VoiceVolume}"/>
+       <TextBlock Grid.Row="3" Text="Expressiveness"/><Slider x:Name="Expression" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" AutomationProperties.Name="Expressiveness"/>
+       <TextBlock Grid.Row="3" Grid.Column="2" HorizontalAlignment="Right" Text="{Binding Value,ElementName=Expression}"/>
+      </Grid>
+      <WrapPanel>
+       <CheckBox x:Name="Whisper" Content="Synthetic whisper" Click="VoiceChanged"/>
+       <CheckBox x:Name="AutoRead" Content="Speak successful replies"/>
+       <Button Content="Save voice" Click="SaveVoice"/>
+      </WrapPanel>
+      <TextBlock x:Name="VoiceLimit" Style="{StaticResource Hint}"/>
+      <TextBlock Text="Personality" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Tone and optional nickname · saved independently from the voice" Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <ComboBox x:Name="Tone" Width="145" SelectionChanged="VoiceChanged" AutomationProperties.Name="Personality"/>
+       <TextBox x:Name="Nickname" Width="165" MaxLength="28" TextChanged="VoiceChanged" AutomationProperties.Name="Affectionate nickname"/>
+       <Button Content="Save personality" Click="SavePersona"/>
+      </WrapPanel>
+      <TextBlock Text="Pronunciation" Style="{StaticResource Heading}"/>
+      <TextBlock Text="One word → how to say it. Bengali spelling can guide Banglish speech. These rules only affect audio." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <TextBox x:Name="Spelling" Width="145" MaxLength="32" AutomationProperties.Name="Written word"/>
+       <TextBox x:Name="Pronounced" Width="165" MaxLength="50" AutomationProperties.Name="Spoken form"/>
+       <Button Content="Save pronunciation" Click="TeachSound"/>
+      </WrapPanel>
+      <WrapPanel>
+       <ComboBox x:Name="SoundRules" Width="315" AutomationProperties.Name="Pronunciations">
+        <ComboBox.ItemTemplate><DataTemplate><TextBlock><Run Text="{Binding Word,Mode=OneWay}"/> → <Run Text="{Binding Say,Mode=OneWay}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+       </ComboBox>
+       <Button Content="Forget word" Click="ForgetSound"/>
+      </WrapPanel>
+     </StackPanel>
+     <StackPanel x:Name="LanguagePage">
+      <TextBlock Text="For speech and pronunciation, open Voice." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Explain text locally" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Paste a short compiler error or command, then select the relevant text. Built-in C# help only. No model or microphone is active." Style="{StaticResource Hint}"/>
+      <TextBox x:Name="Snippet" MaxLength="4096" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="72" AutomationProperties.Name="Non-sensitive text to explain"/>
+      <WrapPanel><Button Content="Explain selection or text" Click="Explain"/><Button Content="Clear text" Click="ClearSnippet"/></WrapPanel>
+      <TextBlock x:Name="Explanation" Style="{StaticResource Hint}"/>
+      <TextBlock Text="Correction dictionary" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Teach an exact phrase to suggest an editable command. Use non-sensitive text only. You decide whether to run it." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <TextBox x:Name="Heard" Width="175" MaxLength="80" AutomationProperties.Name="Phrase"/>
+       <ComboBox x:Name="Replacement" Width="210" AutomationProperties.Name="Suggested command"/>
+       <Button Content="Save phrase" Click="Teach"/>
+      </WrapPanel>
+      <ComboBox x:Name="Corrections" AutomationProperties.Name="Saved corrections">
+       <ComboBox.ItemTemplate><DataTemplate><TextBlock><Run Text="{Binding Heard,Mode=OneWay}"/> → <Run Text="{Binding Replacement,Mode=OneWay}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Content="Forget selected" Click="ForgetCorrection" HorizontalAlignment="Left"/>
+     </StackPanel>
+     <StackPanel x:Name="Performance">
+      <TextBlock Text="Local diagnostics" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="DiagnosticsText" LineHeight="26" TextWrapping="Wrap"/>
+      <Button Content="Refresh" Click="RefreshPerformance" HorizontalAlignment="Left" Margin="0,12"/>
+      <TextBlock Text="Live readings for this process. No inference workers loaded." Style="{StaticResource Hint}"/>
+     </StackPanel>
+       </Grid>
+      </ScrollViewer>
+     </Border>
+    </Grid>
+    <StackPanel Grid.Row="2" Margin="0,11,0,0">
+     <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="60">
+      <TextBlock x:Name="Reply" TextWrapping="Wrap" Foreground="#DCF5FF" Margin="6,0,8,10" AutomationProperties.LiveSetting="Polite"/>
+     </ScrollViewer>
+     <Border Background="#5705152B" CornerRadius="20" Padding="8" BorderBrush="{StaticResource Rim}" BorderThickness="1">
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Content="Run   ↵" Padding="21,11" Margin="0" Style="{StaticResource Primary}" Click="Run"/>
+       <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="21" Margin="11,0,5,0" Foreground="#8CDEFF" VerticalAlignment="Center"/>
+       <Grid>
+        <TextBlock Text="Ask Darling in English, বাংলা or Banglish" Margin="14,0,0,0" VerticalAlignment="Center" FontSize="16" Foreground="#A3BFD7" IsHitTestVisible="False">
+         <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+          <DataTrigger Binding="{Binding Text,ElementName=Input}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+         </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+        <TextBox x:Name="Input" FontSize="16" MaxLength="512" Background="Transparent" BorderBrush="Transparent" Margin="0,0,8,0" VerticalContentAlignment="Center" AutomationProperties.Name="Command in English, বাংলা or Banglish" KeyDown="CommandKeyDown"/>
+       </Grid>
+      </DockPanel>
+     </Border>
+    </StackPanel>
+    <DockPanel Grid.Row="3" Margin="6,10,7,0">
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <TextBlock Text="Glass opacity" VerticalAlignment="Center" FontSize="12" Foreground="#E0EFFB"/>
+      <Slider x:Name="Tint" Width="108" Minimum="32" Maximum="100" Value="70" Margin="8,0" VerticalAlignment="Center" ValueChanged="TintChanged" AutomationProperties.Name="Glass opacity percent" IsSnapToTickEnabled="True"/>
+      <TextBlock Text="{Binding Value,ElementName=Tint,StringFormat={}{0}%}" Width="33" Foreground="#C2E9FF" VerticalAlignment="Center" FontSize="12"/>
+     </StackPanel>
+     <TextBlock x:Name="ShortcutInfo" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Quiet}" TextWrapping="Wrap"/>
+    </DockPanel>
+   </Grid>
+  </Grid>
+ </Border>
+</Window>

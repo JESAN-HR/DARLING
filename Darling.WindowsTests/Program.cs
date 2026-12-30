@@ -1,0 +1,81 @@
+using System.IO;
+using Darling.Core;
+using Darling.Windows;
+
+namespace Darling.WindowsTests;
+internal static partial class Program
+{
+    static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+        Console.WriteLine("PASS " + message);
+    }
+    [STAThread]
+    static int Main(string[] args)
+    {
+        var root = Directory.CreateTempSubdirectory("DarlingTests-");
+        var paths = new DataPaths(root.FullName);
+        try
+        {
+            Console.WriteLine(Diagnostics.Report(paths));
+            Check(Diagnostics.Supported && Diagnostics.FreeMemory() > 0, "Windows x64 diagnostics");
+            using (var store = new LocalStore(paths))
+            {
+                Console.WriteLine("SQLite " + store.Query("SELECT sqlite_version()")[0][0]);
+                Check(store.Preferences == new Settings(), "fresh defaults");
+                store.SaveSettings(new Settings(Name: "পরীক্ষা", ShortReplies: true));
+                Check(!store.Query("SELECT value FROM prefs")[0][0].Contains("পরীক্ষা"), "protected settings");
+                store.Query("DROP TABLE events");
+                store.Query("DROP TABLE journal");
+                store.Query("DROP TABLE reminder");
+                store.Query("PRAGMA user_version=1");
+            }
+            using (var store = new LocalStore(paths))
+            {
+                Check(store.Preferences.Name == "পরীক্ষা" && store.Preferences.ShortReplies, "v1 migration and restart");
+                Check(root.GetFiles("*.bak").Length == 1, "migration backup");
+            }
+            using (var store = new LocalStore(paths))
+            {
+                store.Schedule(DateTimeOffset.UtcNow.AddMinutes(-1),"Open Calculator");
+                store.Schedule(DateTimeOffset.UtcNow.AddDays(1),"not due");
+                store.SaveStudy(new(true,false));
+                Check(!store.Query("SELECT body FROM reminder").Any(r=>r[0]=="Open Calculator"),"reminder body protected");
+                store.Log(new(Guid.NewGuid(),"private text",Outcome.Running,0),DateTimeOffset.UtcNow);
+                Check(store.History().Length == 0, "redacted events only");
+                for(int i=0;i<62;i++) store.Log(new(Guid.NewGuid(),"app.open",Outcome.Verified,0),DateTimeOffset.UtcNow);
+                Check(store.History().Length == 60,"retention bound");
+                var demo = DemoWorkspace.Grant(paths,1,"test",store,TimeProvider.System);
+                var review = demo.Preview(false);
+                var queue = new WorkQueue();
+                var result = queue.Submit(review.Plan.Id,"demo.move",ticket =>
+                    demo.Approve(review,"test",ticket,()=>new(true,false,Demo:demo.Root),i=>queue.Cancel())).Result;
+                Check(result.State==Outcome.Partial, "one move journaled before cancellation");
+                store.Record(new("uncertain",demo.Root,(MoveStep)review.Plan.Steps[1],"intent"));
+            }
+            using (var store = new LocalStore(paths))
+            {
+                Check(store.ClaimDue(DateTimeOffset.UtcNow).Single().Body == "Open Calculator","overdue reminder recovered");
+                Check(store.Study.Calculator, "saved study selection");
+                var demo = DemoWorkspace.Grant(paths,1,"test",store,TimeProvider.System);
+                Check(demo.Preview(true).Plan.Steps.Length==1 && demo.Preview(false).Plan.Steps.Length==2,"restart excludes unresolved journal entry and retains safe undo");
+            }
+            using (var store = new LocalStore(paths))
+            {
+                Check(store.ClaimDue(DateTimeOffset.UtcNow).Count==0 && store.Reminders().Length==2,"no duplicate reminder after restart");
+                store.ClearRecords();
+                Check(store.Reminders().Length==0 && store.Preferences==new Settings() && store.History().Length==0,"clear records");
+            }
+            if(args.Contains("--worker")) RunWorker(paths).GetAwaiter().GetResult();
+            if (args.Contains("--speech"))
+            {
+                var voice = LocalSpeech.SynthesizeFixture();
+                Console.WriteLine(voice.Name);
+                Check(voice.Size>1024, "offline SAPI synthesis to memory");
+            }
+            if (args.Contains("--ui")) return DesktopSmoke(new DataPaths(Path.Combine(root.FullName,"UiTest")), args);
+            return 0;
+        }
+        finally { root.Delete(true); }
+    }
+}

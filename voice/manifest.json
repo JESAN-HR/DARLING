@@ -1,0 +1,44 @@
+[
+  {
+    "file": "espeak.zip",
+    "url": "https://files.pythonhosted.org/packages/9d/ed/a3d872fbad4f3a3f3db0e8c31768ab14e77cd77306de16b8b20b1e1df7ea/espeakng_loader-0.2.4-py3-none-win_amd64.whl",
+    "bytes": 9437292,
+    "digest": "41f1e08ac9deda2efd1ea9de0b81dab9f5ae3c4b24284f76533d0a7b1dd7abd7"
+  },
+  {
+    "file": "ort.zip",
+    "url": "https://files.pythonhosted.org/packages/a8/01/e536397b03e4462d3260aee5387e6f606c8fa9d2b20b1728f988c3c72891/onnxruntime-1.22.1-cp311-cp311-win_amd64.whl",
+    "bytes": 12689881,
+    "digest": "f28a42bb322b4ca6d255531bb334a2b3e21f172e37c1741bd5e66bc4b7b61f03"
+  },
+  {
+    "file": "managed.zip",
+    "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.managed/1.22.1/microsoft.ml.onnxruntime.managed.1.22.1.nupkg",
+    "bytes": 537718,
+    "digest": "62i1aEIUixh6C6/N259d8inPqSmJa5GC2CbMyQL3n6Xtz2w81Q6oB/FCged4ql4UiFa0If0HPrP4h8EwNlz8Aw=="
+  },
+  {
+    "file": "tokenizer.json",
+    "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/tokenizer.json",
+    "bytes": 3497,
+    "digest": "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34"
+  },
+  {
+    "file": "heart.bin",
+    "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_heart.bin",
+    "bytes": 522240,
+    "digest": "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b"
+  },
+  {
+    "file": "sarah.bin",
+    "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/voices/af_sarah.bin",
+    "bytes": 522240,
+    "digest": "4409fbc125afabacc615d94db5398d847006a737b0247d6892b7a9a0007a2f0a"
+  },
+  {
+    "file": "kokoro.onnx",
+    "url": "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/1939ad2a8e416c0acfeecc08a694d14ef25f2231/onnx/model_quantized.onnx",
+    "bytes": 92361116,
+    "digest": "fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478"
+  }
+]

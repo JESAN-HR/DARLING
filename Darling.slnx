@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Darling.Core/Darling.Core.csproj" />
+  <Project Path="Darling.Windows/Darling.Windows.csproj" />
+  <Project Path="Darling.Desktop/Darling.Desktop.csproj" />
+  <Project Path="Darling.Tests/Darling.Tests.csproj" />
+  <Project Path="Darling.WindowsTests/Darling.WindowsTests.csproj" />
+</Solution>

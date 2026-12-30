@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Darling.Core/Darling.Core.csproj"/>
+    <Reference Include="Microsoft.ML.OnnxRuntime">
+      <HintPath>../artifacts/voice-libs/Microsoft.ML.OnnxRuntime.dll</HintPath>
+    </Reference>
+    <Content Include="../artifacts/voice-libs/**/*" Exclude="../artifacts/voice-libs/Microsoft.ML.OnnxRuntime.dll" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="../artifacts/voice-cache/kokoro.onnx;../artifacts/voice-cache/*.bin;../artifacts/voice-cache/tokenizer.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

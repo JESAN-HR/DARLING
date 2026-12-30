@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "darling.core": {
+        "type": "Project"
+      },
+      "darling.windows": {
+        "type": "Project",
+        "dependencies": {
+          "Darling.Core": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}
