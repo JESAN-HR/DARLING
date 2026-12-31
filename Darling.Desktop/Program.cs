@@ -7,6 +7,12 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if(args.Length>0 && args[0].StartsWith("chrome-extension://",StringComparison.Ordinal))
+        {
+            if(args[0]==TabBridge.Extension && (args.Length==1 || args.Length==2 && args[1].StartsWith("--parent-window=",StringComparison.Ordinal)))
+                try { TabBridge.Host().GetAwaiter().GetResult(); } catch { Environment.ExitCode=1; }
+            return;
+        }
         Forms.Application.SetHighDpiMode(Forms.HighDpiMode.PerMonitorV2);
         if (!Diagnostics.Supported)
         {

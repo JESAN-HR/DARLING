@@ -50,6 +50,7 @@ public partial class Panel
     }
     private void Mute(object sender,RoutedEventArgs e)
     {
+        EndHandsFree();
         CancelMicrophone();
         mute?.Cancel();
     }

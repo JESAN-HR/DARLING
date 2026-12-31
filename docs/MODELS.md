@@ -4,7 +4,7 @@
 
 - .NET SDK 10.0.404 and Windows Desktop 10.0.15 tested. Use current security patches. Windows Desktop and WPF are installed prerequisites under MIT with third-party notices. See [WPF](https://learn.microsoft.com/en-us/dotnet/desktop/wpf/overview/) and [.NET servicing](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). No external NuGet packages in the desktop solution.
 - Windows x64 build 19045 or later is the compatibility gate. Prefer a supported, patched OS. Windows supplies DPAPI, SAPI, UI Automation and [system SQLite](https://learn.microsoft.com/en-us/windows/apps/develop/data-access/sqlite-data-access). SQLite upstream is public domain. These system components are not redistributed. On the test machine winsqlite3.dll reported 3.53.4, 1,181,512 bytes, SHA-256 A9148FBBBB59E40E0BE60B6F0F85D286AC55A4558A8A3B1E4CCDCAC41BFACFAB. The hash is an inventory observation for this Windows build.
-- No cloud API, account, background detector or recording service. Local chat and transcription are optional packs. A wake phrase preference does not activate listening.
+- No cloud API, account or recording service. Chat, transcription and local wake detection are optional packs. A wake phrase preference does not activate listening.
 
 ## Optional isolated voice worker
 
@@ -31,6 +31,9 @@ The [local model manifest](../local/manifest.json) records exact pinned URLs, by
 | Whisper multilingual Base and Small Q5_1 | [ggerganov conversions](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1) | MIT |
 | llama.cpp | [b13833 Windows x64 CPU](https://github.com/ggml-org/llama.cpp/releases/tag/b13833) | MIT, LLVM OpenMP notice included with the selected libraries |
 | Qwen3 4B Q4_K_M | [Official Qwen GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF/tree/bc640142c66e1fdd12af0bd68f40445458f3869b) | Apache 2.0 |
+| Qwen3 0.6B Q4_K_M · optional Quick pack | [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/50968a4468ef4233ed78cd7c3de230dd1d61a56b) · 396,705,472 bytes | Apache 2.0 |
 | Qwen3 1.7B Q4_K_M | [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222) | Apache 2.0 |
+
+The optional Wake pack uses the [sherpa-onnx v1.13.8 Windows CPU release](https://github.com/k2-fsa/sherpa-onnx/releases/tag/v1.13.8) with its bundled ONNX Runtime and the [English Zipformer GigaSpeech 3.3M keyword model](https://github.com/k2-fsa/sherpa-onnx/releases/tag/kws-models) dated 2024-01-01. The project and model use Apache 2.0. ONNX Runtime uses MIT plus third-party notices. See the extracted Wake/README.md and the [keyword documentation](https://k2-fsa.github.io/sherpa/onnx/kws/index.html). The app verifies pinned component digests before loading the native library. The fixed phrase is “Hey Darling”. No voice enrollment is involved.
 
 The installer excludes model servers and RPC plugins. Neither downloads nor credentials are required at runtime. Audit all upstream and bundled component notices before any redistribution. No weights or native runtime binaries are tracked in git.

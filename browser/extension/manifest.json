@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "DARLING · Shared tab",
+  "version": "0.1.0",
+  "description": "Share one public page with your local DARLING desktop app for up to five minutes.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnH7/aoTg16M7lEVMngW14avwJCLTnf5ObE7UZEDYIEEZNpi2B3/NsSfS0YqGhBJN39OX/M/LRasLU7cJxpCxhXjgIxPSDKLWHYZm3MVDJY1/zBUTagJjsGnUaZN3x+ufrONkCIp8kPQEUrnKVqfvpgG6SKGszkzAIz/IfSR2Vnj3Anxwu2dUXrjWk9KwnwxbTZBvaUtHSQPVBxltI7m07wfcz+Nc61X2RHJI2dVye1HU2b3af39gVvesv00/iTEKoVXhA0WhQxy162xVRPVU9Db9JHswreB5AkYuni0wifQcULaJhAfm7DhDkk4lL9vLm1QYd+kEWH/pXWdmT/RbJQIDAQAB",
+  "minimum_chrome_version": "106",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "bridge.js"
+  }
+}

@@ -10,6 +10,20 @@ internal static partial class Program
     {
         var local=new LocalInference(Path.GetFullPath(args.Contains("--compare")?"artifacts/Compare":"artifacts/Darling"));
         var queue=new WorkQueue();
+        if(args.Contains("--timings"))
+        {
+            foreach(string phrase in new[]{"Can you hear me?", "Show me voice settings.", "What is the capital of France?", "Click seven.", "Type hello world."})
+            {
+                byte[] bytes=LocalSpeech.CommandFixture(phrase);
+                foreach(var entry in new[]{(local,"Auto","Base"),(local,"English","Base")})
+                {
+                    var sw=Stopwatch.StartNew();
+                    var answer=await queue.Submit(Guid.NewGuid(),"mic.once",t=>entry.Item1.Transcribe(bytes,entry.Item2,t));
+                    Console.WriteLine($"{entry.Item3} {entry.Item2} {sw.ElapsedMilliseconds} ms · {answer.Message}");
+                }
+            }
+            return;
+        }
         var missing=new LocalInference(Path.GetFullPath("artifacts/NoModelFixture"));
         Check((await queue.Submit(Guid.NewGuid(),"chat.reply",t=>missing.Answer("fixture",t))).State==Outcome.Skipped,
             "missing chat pack does not execute");

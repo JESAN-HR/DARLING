@@ -34,7 +34,7 @@ public partial class Panel
         return true;
     }
 
-    private readonly VoiceWorker voiceWorker = new();
+    private readonly VoiceWorker voiceWorker;
     private Script lastScript;
     private bool loading;
     private void LoadVoice()
@@ -100,12 +100,14 @@ public partial class Panel
     }
     private void SaveVoice(object sender,RoutedEventArgs e)
     {
+        EndHandsFree();
         if(!CanChange()) return;
         store.SaveVoice(DraftVoice());
         VoiceName.Text="Voice preferences saved.";
     }
     private void SavePersona(object sender,RoutedEventArgs e)
     {
+        EndHandsFree();
         if(!CanChange()) return;
         try
         {
@@ -147,18 +149,20 @@ public partial class Panel
         catch(InvalidDataException) { VoiceName.Text="Check voice settings and nickname."; }
     }
 
-    private async Task Speak(string raw,VoiceProfile profile,Persona persona,Script script)
+    private async Task<bool> Speak(string raw,VoiceProfile profile,Persona persona,Script script,Guid? session=null)
     {
+        if (session==null && hands!=null)
+        { EndHandsFree(); VoiceName.Text="Hands-free stopped. Try playback again."; return false; }
         if (profile.Engine==Engine.Text || profile.Volume==0 || persona.Mode==Personality.Silent ||
             store.Personality.Mode==Personality.Silent)
-        { VoiceName.Text="Silent or text only. Check volume and saved personality."; return; }
+        { VoiceName.Text="Silent or text only. Check volume and saved personality."; return false; }
         if (FocusMode.IsChecked==true || !Available || assistant.Queue.Stopped || assistant.Queue.Busy ||
             mute!=null)
-        { VoiceName.Text="Voice paused. Check Focus, Stop and running tasks."; return; }
+        { VoiceName.Text="Voice paused. Check Focus, Stop and running tasks."; return false; }
         string text=SpeechText.Prepare(raw,script,privateSession ? [] : store.Pronunciations);
         if(string.IsNullOrWhiteSpace(text) || text.Length>480)
-        { VoiceName.Text="Choose a shorter reply. Maximum 480 characters."; return; }
-        var plan=Plan.Create(Source.Typed,new SpeakStep(text));
+        { VoiceName.Text="Choose a shorter reply. Maximum 480 characters."; return false; }
+        var plan=Plan.Create(session==null ? Source.Typed : Source.Voice,new SpeakStep(text));
         using var cancel=new CancellationTokenSource();
         mute=cancel;
         MuteButton.Visibility=Visibility.Visible;
@@ -167,17 +171,18 @@ public partial class Panel
         {
             var result=await assistant.Queue.Submit(plan.Id,"speech.read",ticket=>
             {
-                Registry.Require(plan,new(Available,privateSession));
+                Registry.Require(plan,new(Available,privateSession,HandsFree:session));
                 if (profile.Engine==Engine.Zira)
                     return Task.FromResult(speech.Read(text,profile,ticket,cancel.Token));
-                return voiceWorker.Speak(new(profile,text),ticket,cancel.Token,s=>Post(()=>VoiceName.Text=s));
+                return voiceWorker.Run(new(profile,text),ticket,cancel.Token,s=>Post(()=>VoiceName.Text=s),audio.Play);
             });
             VoiceName.Text=result.Message;
+            return result.State==Outcome.Verified;
         }
         finally
         {
             mute=null;
-            MuteButton.Visibility=Visibility.Collapsed;
+            if(hands==null) MuteButton.Visibility=Visibility.Collapsed;
         }
     }
 }

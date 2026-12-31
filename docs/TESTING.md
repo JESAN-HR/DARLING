@@ -23,7 +23,7 @@ dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --benchm
 3. Save “Short kore bolo”, exit via tray, reopen and inspect Memory. Set “Remind me in 1 minute: synthetic test”. Restart before delivery, wait for one alert, restart again, dismiss it. Repeat with quiet hours and Focus.
 4. Grant Sample 1, preview four moves and three skips. Decline and verify no sample moved. Edit a sample after a fresh preview. Confirm stale approval fails. Refresh, approve and cancel after one move. Reopen and regrant the same demo. Check Undo only offers unchanged moves. Confirm no overwrites and no automatic restart of pending work.
 5. Use a disposable study folder and approved apps. Test revoke and expiry. Search a folder containing only synthetic text. Confirm pasted instructions cannot trigger tools. For a button read open one Calculator, grant the read, leave DARLING focused, point at a visible Calculator button and press Enter. Switching foreground must refuse the read.
-6. Test each voice and mode per VOICE.md. Remove the optional pack with the app closed, restart and repeat M1. Run the live microphone checks below separately. Wake detection is unavailable. Owner evaluation should score 10 English, 10 Bengali and 10 mixed utterances for intent, exact arguments, clarification and false actions. Use separate typed Banglish controls. Keep recording off.
+6. Test each voice and mode per VOICE.md. Remove the optional pack with the app closed, restart and repeat M1. Run the live microphone checks below separately. Owner evaluation should score 10 English, 10 Bengali and 10 mixed utterances for intent, exact arguments, clarification and false actions. Use separate typed Banglish controls. Keep recording off.
 7. Verify private sessions, reset, export, clearing and backup restore on synthetic data. Follow SECURITY.md for uninstall. A connected development machine cannot establish a disconnected clean-profile pass.
 
 ## Local chat and speech input
@@ -33,6 +33,35 @@ See [local model tests](LOCAL-AI.md) for pack setup and the published applicatio
 With the owner's consent on an interactive Windows desktop, check these separately.
 
 1. Check that launch, typing and the configured greeting do not open the microphone. Deny Windows microphone access and confirm Talk returns to a usable text field.
-2. Click Talk. Confirm the default device activates only for this request. Say “Can you hear me?” and pause. The microphone should close before the draft appears. Correct it and press Run. Repeat with “এখন কয়টা বাজে?” and “Calculator kholo”. The app must wait for submission.
+2. Click Talk. Confirm the default device activates only for this request. Say “Can you hear me?” and pause. The microphone should close and a reply should arrive without Run. Repeat with “এখন কয়টা বাজে?”. Without app permissions “Calculator kholo” should remain a draft.
 3. Try silence, continuous speech beyond 12 seconds, Done, Cancel, Mute, Stop, hiding, switching foreground, Focus and session lock. No cancelled result should reappear. Rearm after Stop. Check that Private mode blocks Talk.
 4. Try an open question, a follow-up and Clear chat. Confirm separate opt-in read-aloud, interruption, and that a reply containing a command never launches a tool. Check memory use and Stop under load. Repeat disconnected and with each pack absent.
+
+## Hands-free and desktop guidance
+
+With the packs installed, run the synthetic tests in [LOCAL-AI.md](LOCAL-AI.md). For physical testing, use an isolated Windows session and obtain the owner's consent. Confirm no mic at startup. Enable hands-free, leave the panel in the tray, check the visible indicator, try normal background speech, then “Hey Darling”, a question, a follow-up, “go to sleep”, another wake and “stop listening”. Test Mute, the tray control, emergency Stop, lock, expiry, missing devices and Focus. Check the microphone is released. Record miss and false-wake counts without retaining audio.
+
+Verify “Open Calculator” becomes a draft with app access unchecked. Try it again with the separate app grant. Check that ending the session clears that grant. Try “Show me voice settings” and “Where is the speed control?” Confirm “Show me the percent button in Calculator” waits for Find once. Place a single Standard Calculator beside DARLING and approve the lookup. Confirm the temporary outline matches the button. Repeat with the target hidden or focus changed and expect refusal.
+
+## Windows app search and live controls
+
+Run `dotnet run --project Darling.WindowsTests -c Release --no-build -- --appsearch --calculator` to transcribe “Open Chrome browser”, resolve the registered Chrome entry without opening a profile, and test real activation with Calculator. It needs Chrome, Paint and Calculator installed. No network, live voice or personal page is used.
+
+Run `dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --control` to test site denial, focus checks, button invocation, reading, insertion and no overwrite using disposable controls. If Windows refuses foreground activation, the harness reports this and supplies a focus signal for its own window only. This cannot validate real cross-process focus. For a separate hands-free speed sample add `--english` to the hands-free test.
+
+On an owner-approved test system, share one Calculator from Desktop. Confirm it pauses when obscured by a different active app. Test “click seven”, “show me plus”, “what does that do?” and the emergency shortcut. Share an empty disposable Notepad with a single tab. Test decline, stale approval, focus loss, changing the text before approval, and one successful insertion. Check Stop clears the preview. Try a harmless HTTPS site after checking the exact host and confirm expiry. Never use private or signed-in data for testing.
+
+## Combined voice and browser regression checks
+
+Run the commands below from the repository root. The Windows speech tests require the installed packs. The combined run opens Paint and Calculator. Use a test account and a quiet desktop. The Chrome fixture uses Node.js and Windows Chrome with a separate temporary profile. No actual user microphone or page is involved.
+
+```powershell
+dotnet build Darling.slnx -c Release --no-restore
+dotnet run --project Darling.Tests -c Release --no-build
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --tab --wake --appsearch --ui --control
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --handsfree --english --calculator --combined
+node browser/TestPage.cjs
+.\browser\Setup.ps1
+```
+
+For the remaining [Chrome installation test](CHROME.md), use a dedicated disposable profile and a non-sensitive public fixture. Confirm the badge and label visibility, decline a link, approve a same-site link, verify navigation terminates sharing, then test a search draft with no submission. Confirm that a changed document, background tab, pending approval after disconnect and stale draft cannot act.

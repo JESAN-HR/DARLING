@@ -13,7 +13,7 @@ public sealed class WorkQueue
     private bool draining, stopped;
     private int epoch;
     public bool Stopped { get { lock (sync) return stopped; } }
-    public bool Busy { get { lock (sync) return draining; } }
+    public bool Busy { get { lock (sync) return current!=null || waiting.Count!=0; } }
     public event Action<Notice>? Changed;
 
     public sealed class Ticket

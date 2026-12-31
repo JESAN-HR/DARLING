@@ -1,17 +1,25 @@
-# DARLING status · 30 December 2026
+# DARLING status · 31 December 2026
 
-**Runnable Windows checkpoint.** Start [Darling.Desktop.exe](artifacts/Darling/Darling.Desktop.exe) from the published folder. The app is unsigned and framework-dependent. This machine’s published folder includes the Voice pack, multilingual Whisper Base under Hearing and Qwen3 4B Q4_K_M under Chat. See [setup and measurements](docs/LOCAL-AI.md). Runtime needs .NET 10 Desktop x64, ordinary user permissions and no account. No automatic downloads. Keep the folder together.
+**Runnable Windows checkpoint.** Start [Darling.Desktop.exe](artifacts/Darling/Darling.Desktop.exe) from the published folder. The app is unsigned and framework-dependent. This machine has the four standard packs plus the optional Quick pack installed. Voice generates speech, Hearing uses multilingual Whisper Base, Wake detects “Hey Darling” and Chat runs Qwen3 1.7B Q4_K_M. See [setup and measurements](docs/LOCAL-AI.md). Runtime needs .NET 10 Desktop x64, ordinary user permissions and no account. No automatic downloads. Keep the folder together.
+
+## Latest Windows and voice checks
+
+- **Today → Start hands-free + allow app launches** grants both for up to 30 minutes. A two-second RAM buffer preserves speech overlapping the wake keyword. Combined synthetic calls for Chrome, Calculator and Paint transcribed with Whisper Base. Single-utterance Paint and a Calculator follow-up exercised Windows launch from the hidden WPF panel. A visible Paint window and Calculator verification event were observed. The Chrome name resolved without opening a personal profile. The one-button launch grant passed a UI test. The detector was ready in 2.13 seconds with the pre-rendered default prompts in that run.
+- Windows returned 98 eligible names in one test. The app searches again for each request. A session nickname and the refreshed picker support difficult names. Windows registration and unambiguous matching are required.
+- Quick chat keeps the user's voice. The default English Voice package includes three pre-rendered neural phrases. In a synthetic English run after packaging, Paint reached first audio in 1.47 s, the mic check in 0.89 s, Calculator in 1.14 s and the Qwen3 geography answer in 8.21 s. These are per-turn observations after capture. They exclude room audio, endpoint detection, setup and physical speaker playback. A prior neural answer took 12.56 s.
+- General window sharing uses Windows accessibility labels. A disposable WPF window passed read, named invoke, stale-target denial and verified empty editor insertion. Some runs used synthetic focus and a later run obtained foreground focus. Other processes, complex interfaces, real microphone recognition, accents and subjective voice quality remain unverified.
+- The [optional Chrome adapter](docs/CHROME.md) passed standalone host framing, pipe identity, replay, tab and origin checks. A temporary headless Chrome profile tested the injected page function against local HTML. Host registration and extension installation remain opt-in. No live website or complete extension-to-app session was tested.
 
 ## Implementation and evidence
 
 | Milestone | Implemented and exercised | Pending or blocked |
 |---|---|---|
 | M0 | Locked restore, Release build, per-user paths, validation, platform diagnostics, DPAPI, SQLite migration, backup, restart and temporary fixtures | Clean Windows profile and physical offline validation |
-| M1 | Glass dashboard, compact mode, orb, tray, Stop, keyboard registration and conflict checks, 27 aliases, real Calculator window verification, saved preferences, reminders, study configuration, bounded queue, denial, stale approval, partial move and safe undo | Physical key chords, lock/unlock, tray interaction, mixed-DPI movement, accessible navigation, actual timed notifications, Notepad and folder launch, full disconnected exit checklist |
-| M2 partial | English CPU neural output, English/Bengali lightweight fallback, two custom female mixes, configurable tone and voice, whisper variant, nickname, pronunciation, corrections, local C# help, interrupt tests, real Qwen3 follow-ups, greeting and mic status responses, Whisper transcriptions of synthetic English and CPU comparisons | One-shot microphone capture is implemented but live hardware validation is pending. No background wake word or model-directed tool execution. Banglish is heuristic. No neural Bengali. Owner listening and pronunciation acceptance pending |
-| M3 partial | One-shot Calculator button grant, fixture UI Automation label read, rejection outside scope, scoped local text search with citations and revocation | Windows reported a different foreground window during the positive pointer test. The guard refused it. Live Calculator pointer success remains unverified. No OCR, screen capture, cross-app typing or clicking |
-| M4 partial | Local read-only JSON relationship report, pagination and stable-ID validation. Correct 200 mutual, 300 following-only, 100 followers-only. Empty, denied, duplicate, wrong owner, stale, inconsistent and incomplete cases tested | No Chrome extension, native host, browsing or live account verification. Import authenticity depends on the owner. No account writes |
-| M5 partial | Local daily summary, focus, quiet hours, saved routine selections, pronunciation and command corrections | No active wake detector, Teach Me recording, continuous conversation, project history, general proactive suggestions or duplicate finder |
+| M1 | Glass dashboard, compact mode, orb, tray, Stop, keyboard registration and conflict checks, 30 aliases, real Calculator window verification, saved preferences, reminders, study configuration, bounded queue, denial, stale approval, partial move and safe undo | Physical key chords, lock/unlock, tray interaction, mixed-DPI movement, accessible navigation, actual timed notifications, Notepad and folder launch, full disconnected exit checklist |
+| M2 partial | English CPU neural output, English/Bengali lightweight fallback, two custom female mixes, configurable tone and voice, whisper variant, nickname, pronunciation, corrections, local C# help, interrupt tests, real Qwen3 follow-ups, greeting and mic status responses, Whisper transcriptions of synthetic English and CPU comparisons | One-shot microphone capture is implemented but live hardware validation is pending. The optional wake detector has synthetic coverage. No model-directed tool execution. Banglish is heuristic. No neural Bengali. Owner listening and pronunciation acceptance pending |
+| M3 partial | One-shot Calculator button grant, settings highlights, fixture UI Automation label and button lookups, transparent outline, rejection outside scope, scoped local text search with citations and revocation | Foreground availability varied across runs. The fixture passed with focus. Live Calculator button lookup and pointer success remain unverified. No OCR or general pixel capture. Cross-process typing and clicks await owner verification |
+| M4 partial | Local read-only JSON relationship report, pagination and stable-ID validation. Correct 200 mutual, 300 following-only, 100 followers-only. Empty, denied, duplicate, wrong owner, stale, inconsistent and incomplete cases tested | Optional Chrome adapter has separate page and native messaging fixture tests. End-to-end installation, live page navigation and account verification remain pending. Import authenticity depends on the owner. No account writes |
+| M5 partial | Local daily summary, focus, quiet hours, saved routine selections, pronunciation and command corrections, opt-in keyword monitoring and automatic follow-up turns | No real-room wake evaluation, Teach Me recording, project history, general proactive suggestions or duplicate finder |
 | M6 partial | Per-user portable folder, first-run guidance, verified setup and offline cache, local export and clear controls, early latency measurements and recovery instructions | Signing, clean install/uninstall, disconnected test, owner workload scenarios and final glass-build idle benchmark pending |
 
 ## Verified checks
@@ -27,7 +35,11 @@ dotnet publish Darling.Desktop -c Release --no-restore --no-self-contained -o ar
 .\voice\Prepare.ps1
 dotnet restore Darling.Voice --locked-mode --configfile NuGet.Config
 .\voice\Package.ps1 -Destination (Join-Path $PWD 'artifacts/Darling/Voice')
-.\local\Install.ps1 -Chat
+.\local\Install.ps1 -Light -Wake
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --wake
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --handsfree --render
+# Also exercise the real Calculator launch with synthetic input
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --handsfree --calculator
 dotnet run --project Darling.WindowsTests -c Release --no-build -- --models
 dotnet run --project Darling.WindowsTests -c Release --no-build -- --models --greetings --recognition-only
 dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --render --uia --calculator --worker --speech
@@ -37,20 +49,49 @@ $app.ExitCode
 
 These setup commands use verified local caches. See [the local model guide](docs/LOCAL-AI.md) for downloads, comparison commands and the published chat smoke test. On a new checkout see [README](README.md) for the separate 116 MB download. The ordinary desktop solution builds without it.
 
-- Portable suite passed 14/14 groups. Windows suite exited 0 with an explicit pending foreground-pointer check. Synthetic UI Automation succeeded by window handle. The wrong target, unfocused and revoked cases did not dispatch. Those rejections occurred on a desktop where foreground access was already unavailable.
+- Portable suite passed 19/19 groups. See the [combined regression commands](docs/TESTING.md#combined-voice-and-browser-regression-checks). The Windows suite passed control lookup, nonactivating outline, pointer read, wrong target, focus loss and revocation tests in a disposable fixture. Earlier runs without foreground access correctly refused the pointer read.
 - The published app smoke test exited 0 after exercising the Bengali Voice test button at 18% app volume. Synthesis produced non-silent PCM and private pipe cancellation worked. Physical audibility, quality, accent and perceived tone remain owner checks. [Speech observations](docs/VOICE.md) include cold and warm timings.
 - Glass alpha measured 178/255 at 70%, 122/255 at 48% and 255/255 at 100%. Tests verified independent controls and SQLite persistence. [Preview](artifacts/Glass-preview.png) composites the WPF render over a synthetic backdrop. This is adjustable clear tinted glass without live blur or desktop capture.
 - The first UI denial test reused a partially moved fixture. It now uses an independent directory. A launch assertion still expected an English word after the Banglish response was added. It now checks the exact Banglish response and actual Calculator window. Both reruns passed.
 - A five-minute earlier WPF fixture run recorded 300.68 s, 0.051% mean CPU, 63 MiB sampled peak private, 138 MiB sampled peak working set, minimum 6,352 MiB available, p95 18.08 ms across 30 clock calls, and Stop state after dispatcher drain in 32.21 ms. This predates glass and the neural pack. It is not a full process-tree benchmark or physical display measurement.
-- The upstream Windows API reserves F12. The emergency key is Ctrl+Alt+Shift+F11 and can be changed in Memory. Startup, screen capture, background listening and browser access remain off. Talk uses one opt-in request. Auto-read is opt-in. App and voice preferences are stored separately.
+- The upstream Windows API reserves F12. The emergency key is Ctrl+Alt+Shift+F11 and can be changed in Memory. Startup, screen capture and browser access remain off. Background microphone access expires and starts off. Talk uses one opt-in request. Auto-read is opt-in. App and voice preferences are stored separately.
 
 ## M2 local conversation checkpoint
 
 - Published WPF chat smoke passed with Qwen3 4B. The real model answered a geography question. The two-turn harness verified arithmetic, follow-up context and cancellation with both 4B and 1.7B. Chat outputs have no authority to execute commands. Greetings and microphone checks use direct templates.
 - The first native worker test produced empty responses. Whisper needed explicit text output to stdout and llama-completion needed its output stream enabled. Retests passed. Multilingual Whisper Base and Small transcribed a synthetic English clock question. Base also transcribed “Hey Darling” and “Can you hear me?” using automatic language detection.
-- Live device access, physical cancellation, accented and bilingual speech quality, realistic sustained inference memory and fully disconnected operation remain open. The transcript must be submitted explicitly. No wake detection, always-on mic or autonomous tool planning is enabled.
-- README artwork, seven real app renders and the roadmap reflect the current build. The repository has no project license.
+- Live device access, physical cancellation, accented and bilingual speech quality, realistic sustained inference memory and fully disconnected operation remain open. Talk sends conversational turns automatically. Hands-free conversations use a separate opt-in. No autonomous tool planning is enabled.
+- README artwork, Windows app renders and the roadmap reflect the current build. The repository has no project license.
+
+## Hands-free and guidance checkpoint
+
+- Default setup on this machine uses 1.7B for speed. Quick chat uses Qwen3 0.6B and keeps the selected voice. The 4B pack remains cached. Published chat smoke passed with 1.7B. The arithmetic and follow-up tests returned first text after 4.03 and 3.92 seconds. Whisper Base recognized a synthetic English clock question in 2.66 seconds. These are individual CPU runs.
+- Two synthetic English wake phrases triggered detection. Seven distractors and silence did not. Processing another 60 seconds of synthetic silence took 2.12 seconds in fast-forward and 2.06 CPU seconds. The test process used 60 MiB more private memory including fixtures and runtime initialization. This is not a wall-clock idle benchmark.
+- With the panel hidden and synthetic input and output endpoints, the real detector, Whisper, Qwen3 and voice worker completed a mic check, geography answer, sleep, second wake and stop. Mute also released standby. A first model trial gave an incorrect Bengali answer to an English question. Language-specific prompting improved the repeated English fixture. General accuracy remains unverified.
+- An opt-in synthetic “Open Calculator” reached the Windows launcher. An initial test checking window visibility after the following turn failed. A rerun verified one successful app.open event at launch and release of the voice app grant. Real Notepad launch and natural voice commands need owner validation. Guidance can navigate and highlight settings. A Calculator lookup requires an explicit Find once click. Newer window tests cover named actions and empty fields. Pixel streaming remains unavailable. See [the capability comparison](docs/DESKTOP-GUIDE.md).
+
+- Whisper repeated an entire synthetic “Show me voice settings” request. The guide now recognizes identical repeated sentences for navigation only. The rerun reached the Voice page. Spoken chat is limited to the opening sentence or 160 characters. In this run the first audio packets arrived 9 ms after keyword recognition, 3.07 s after the mic-check fixture and 14.97 s after the geography fixture. Hardware capture and playback are excluded.
+
+## Earlier app search and live window checks
+
+- The Windows app adapter searches the registered Applications folder. A synthesized “Open Chrome browser” resolved Google Chrome. The test invoked Calculator through the same adapter and verified a visible window. Chrome was not opened. Unique matches can be launched by voice after opt-in. Not every installed app or shortcut is discoverable.
+- The Desktop page previews HTTPS origins, requires approval and expires the exact grant after ten minutes. Preview and decline passed. Browser navigation, redirects and page success are unverified. There is no autonomous browsing.
+- A five-minute window grant provides live Calculator display or Notepad editor reads, optional Calculator keys, pointer guidance and reviewed insertion into an empty editor. Disposable UI Automation controls passed read, point, click, insertion, revocation and overwrite checks. Windows denied foreground activation during the run. The fixture simulated foreground identity inside the test process. Real Calculator and Notepad control versions, input conflicts and cross-process focus still need validation.
+- An earlier lightweight-voice run with Auto took 5.90 s to first audio on a synthetic geography question. English took 3.27 s and the English mic check took 666 ms. The earlier neural path took 12–15 s. Capture and hardware playback were excluded. The 0.6B model trades accuracy for speed. Whisper Tiny failed a settings request and was excluded from the installer. The standard Base recognizer remains active.
+- The first hands-free test ended with an open fixture database during shutdown. Later sessions closed normally. An earlier tiny-model transcript misdirected guidance into chat. The Base rerun passed.
+
+```powershell
+.\local\Install.ps1 -FastVoice -Speech None
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --appsearch --calculator
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --control
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --handsfree --render --english
+$app = Start-Process -FilePath .\artifacts\Darling\Darling.Desktop.exe -ArgumentList '--smoke','--chat' -WindowStyle Hidden -Wait -PassThru
+$app.ExitCode
+```
+
+- The WPF Talk button consumed a synthetic voice sample, cleared the buffer, and delivered a spoken answer without Run. The latest Auto trial returned a mic check in 2.88 seconds and a geography answer in 5.45 seconds. The new search initially intercepted a saved “kalk kholo” correction. Corrections now take priority, and the WPF regression test passed. Final release build and published chat smoke passed.
+- The voice and UI regression runs used `dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --handsfree` and `dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --render --uia --appsearch`. The pointer read requiring real foreground access was refused on the final run and remains pending.
 
 ## Next action
 
-Run the [Windows exit checklist](docs/TESTING.md) on an isolated, interactive Windows desktop with networking disconnected and the optional pack removed. Recheck physical shortcuts, real notification delivery and Calculator foreground identity without weakening access checks. Then check the one-shot microphone on an owner-approved input device and run the bilingual speech checklist. Keep other incomplete items labeled until their own checks pass.
+Run the [Windows exit checklist](docs/TESTING.md) on an isolated, interactive Windows desktop with networking disconnected and the optional pack removed. Recheck physical shortcuts, real notification delivery and Calculator foreground identity without weakening access checks. Then check the one-shot and hands-free microphone modes on an owner-approved input device and run the bilingual speech checklist. Keep other incomplete items labeled until their own checks pass.

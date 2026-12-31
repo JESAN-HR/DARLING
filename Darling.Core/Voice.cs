@@ -76,7 +76,11 @@ public sealed record Pronunciation(string Word,string Say)
     }
 }
 
-public sealed record SpeechRequest(VoiceProfile Profile,string Text);
+public sealed record SpeechRequest(VoiceProfile Profile,string Text)
+{
+    // Fixed public phrases only. Never package microphone input or user text.
+    public static readonly SpeechRequest DefaultCues=new(new(),"I'm here. Yes, I heard you. On it.");
+}
 public sealed record SpeechPart(bool Bengali,string Text);
 public static partial class SpeechText
 {

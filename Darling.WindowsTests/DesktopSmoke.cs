@@ -27,12 +27,32 @@ internal static partial class Program
             try
             {
                 using var store = new LocalStore(paths);
+                if(args.Contains("--handsfree"))
+                {
+                    store.SaveSettings(new Settings(Language:args.Contains("--english")?"English":"Auto"));
+                    await HandsFreeTest(paths,store,args.Contains("--render"),args.Contains("--calculator"),args.Contains("--combined"));
+                    app.Shutdown(0);
+                    return;
+                }
                 using var panel = new Panel(paths, "fixture", store);
                 panel.Start();
                 await Task.Delay(250);
                 Check(panel.IsVisible && panel.ActualWidth > 500, "WPF dashboard visible");
                 Console.WriteLine(panel.ShortcutInfo.Text);
                 Check(panel.ShortcutsReady,"registered command and emergency hotkeys and session lock listener");
+                if(args.Contains("--control"))
+                {
+                    await LiveTests(panel);
+                    app.Shutdown(0);
+                    return;
+                }
+                Check(panel.HandsSwitch.IsChecked==false,"hands-free is off on launch");
+                if(!WakeSpotter.Installed)
+                {
+                    panel.HandsSwitch.IsChecked=true;
+                    panel.HandsSwitch.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent));
+                    Check(panel.HandsSwitch.IsChecked==false && panel.LastReply.Contains("Wake"),"no microphone without Wake pack");
+                }
                 if (args.Contains("--benchmark"))
                 {
                     await Benchmark(panel);
@@ -41,6 +61,12 @@ internal static partial class Program
                 }
                 if (args.Contains("--render"))
                 {
+                    Click(panel,"Memory");
+                    string folder=panel.DataFolder.Text;
+                    panel.DataFolder.Text="[temporary profile path hidden]";
+                    Render(panel,"memory-preview");
+                    panel.DataFolder.Text=folder;
+                    Click(panel,"Today");
                     Render(panel,"dashboard");
                     Render(panel.FloatingOrb,"orb");
                     panel.Tint.Value=48;
@@ -69,6 +95,17 @@ internal static partial class Program
                 Check(panel.IsStopped,"WM_HOTKEY stops dispatch");
                 Click(panel,"_Rearm");
                 Click(panel,"Use local defaults");
+                await panel.Execute("Show me voice settings");
+                Check(panel.VoicePage.IsVisible && panel.Highlighted==panel.VoiceSelect,"guidance locates voice settings");
+                await panel.Execute("Where is the speed control?");
+                Check(panel.Highlighted==panel.VoiceSpeed,"guidance highlights the actual speed slider");
+                if(args.Contains("--render")) Render(panel,"guide");
+                Click(panel,"Today");
+                Check(panel.Highlighted==null,"navigation clears guidance");
+                await panel.Execute("Show me the percent button in Calculator");
+                Check(panel.Highlighted==panel.LocateButton && (string)panel.CalculatorKey.SelectedItem=="Percent" &&
+                    panel.ButtonScope.Text=="No window access","Calculator guidance requests consent before reading");
+                Click(panel,"Today");
                 await panel.Execute("Hey Darling");
                 Check(panel.LastReply.Contains("I'm here"),"greeting gets a direct response");
                 await panel.Execute("Can you hear me?");
@@ -187,6 +224,7 @@ internal static partial class Program
     private static async Task CheckReader()
     {
         var dummy=new Button {Content="Open Calculator"};
+        System.Windows.Automation.AutomationProperties.SetAutomationId(dummy,"percentButton");
         var window=new Window {WindowStyle=WindowStyle.None,Title="DARLING test control",Width=250,Height=160,Content=dummy,Topmost=true,WindowStartupLocation=WindowStartupLocation.CenterScreen};
         try
         {
@@ -197,6 +235,13 @@ internal static partial class Program
             var grant=new ButtonReader(handle,handle);
             var pt=dummy.PointToScreen(new(30,30));
             var location=new ButtonReader.Pixel((int)pt.X,(int)pt.Y);
+            var bounds=await Task.Run(()=>ButtonReader.ButtonById(handle,"Percent",Environment.ProcessId).Current.BoundingRectangle);
+            Check(bounds.Contains(pt),"selected Calculator control ID located on fixture");
+            var frame=new Darling.Desktop.ButtonOutline(bounds);
+            frame.Show();
+            await Task.Delay(120);
+            Check(frame.IsVisible && !frame.IsActive && !frame.IsHitTestVisible && frame.ActualWidth>50,"nonactivating outline");
+            frame.Close();
             var q=new WorkQueue();
             Task<Report> Read(ButtonReader.Pixel pixel)=>q.Submit(Guid.NewGuid(),"control.read",ticket=>
                 Task.FromResult(new Report(Outcome.Verified,grant.ReadAt(pixel,ticket))));

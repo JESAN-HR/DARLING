@@ -6,7 +6,10 @@ namespace Darling.Desktop;
 
 public partial class Panel
 {
-    private readonly LocalInference models = new();
+    private readonly LocalInference models;
+    private readonly LocalInference quick;
+    private bool Fast => FastVoice.IsChecked==true;
+    internal VoiceProfile SpokenVoice => store.Voice;
     private readonly Conversation conversation = new();
     private CancellationTokenSource? listening;
     private bool decoding, thinking;
@@ -24,12 +27,15 @@ public partial class Panel
     {
         generation++;
         conversation.Clear();
+        lastGuide=lastKey=null;
         Messages.Children.Clear();
+        HeardText.Text="";
         draft=null;
     }
 
     private void ForgetChat(object sender,RoutedEventArgs e)
     {
+        EndHandsFree();
         if(thinking || listening!=null) assistant.Cancel();
         mute?.Cancel();
         EraseConversation();
@@ -52,21 +58,26 @@ public partial class Panel
         if(current=="Chat") Post(()=>{ if(current=="Chat") Scroll.ScrollToBottom(); });
     }
 
-    private async Task Converse(string text, bool fromMic)
+    private async Task<string?> Converse(string text, bool fromMic, Guid? session=null)
     {
-        if (text.Length>512 || text.Contains('\0')) { Reply.Text="Try a shorter message."; return; }
+        if (text.Length>512 || text.Contains('\0')) { Reply.Text="Try a shorter message."; return null; }
         var prefs=store.Preferences;
         var persona=store.Personality;
-        var answer=Conversation.DirectReply(text,prefs,persona,models.HasHearing,fromMic);
+        bool spoken=session!=null;
+        var answer=(spoken ? HandsFree.CheckIn(text,prefs) : null) ??
+            Conversation.DirectReply(text,prefs,persona,models.HasHearing,fromMic);
         bool direct=answer!=null;
         int version=++generation;
         if(!direct)
         {
-            if(!models.HasChat) { Reply.Text="Chat pack missing. See Today for commands or install the local Chat pack."; return; }
+            lastGuide=lastKey=null;
+            if(!models.HasChat) { Reply.Text="Chat pack missing. See Today for commands or install the local Chat pack."; return null; }
             if(!Available || FocusMode.IsChecked==true || assistant.Queue.Busy)
-            { Reply.Text="Chat paused. Check Focus, shortcut status and active tasks."; return; }
-            string prompt=conversation.Prompt(text,prefs,persona);
-            var plan=Plan.Create(Source.Typed,new ChatStep());
+            { Reply.Text="Chat paused. Check Focus, shortcut status and active tasks."; return null; }
+            bool fast=spoken && Fast && prefs.Language is "Auto" or "English" && !text.Any(c=>c is >= 'ঀ' and <= '৿');
+            var engine=fast ? quick : models;
+            string prompt=conversation.Prompt(text,prefs,persona,spoken);
+            var plan=Plan.Create(spoken ? Source.Voice : Source.Typed,new ChatStep());
             thinking=true;
             SetState();
             Reply.Text="Thinking locally with Qwen3…";
@@ -74,21 +85,21 @@ public partial class Panel
             {
                 var report=await assistant.Queue.Submit(plan.Id,"chat.reply",ticket=>
                 {
-                    Registry.Require(plan,new(Available,privateSession));
-                    return models.Answer(prompt,ticket,partial=>Post(()=>
+                    Registry.Require(plan,new(Available,privateSession,HandsFree:session));
+                    return engine.Answer(prompt,ticket,partial=>Post(()=>
                     {
                         if (generation==version && thinking && !assistant.Queue.Stopped && partial.Length>0)
                             Reply.Text=partial;
-                    }));
+                    }),brief:spoken);
                 });
-                if(generation!=version || assistant.Queue.Stopped || exiting) return;
-                if(report.State!=Outcome.Verified) {Reply.Text=report.Message; return;}
+                if(generation!=version || assistant.Queue.Stopped || exiting) return null;
+                if(report.State!=Outcome.Verified) {Reply.Text=report.Message; return null;}
                 answer=report.Message;
                 if(!privateSession) conversation.Remember(text,answer);
             }
             finally { thinking=false; if(!exiting) SetState(); }
         }
-        if (string.IsNullOrWhiteSpace(answer)) { Reply.Text="No answer received. Try again."; return; }
+        if (string.IsNullOrWhiteSpace(answer)) { Reply.Text="No answer received. Try again."; return null; }
         Reply.Text=answer;
         lastScript=answer.Any(c=>c is >= 'ঀ' and <= '৿') ? Script.Bengali :
             prefs.Language=="Banglish" ? Script.Banglish : Script.English;
@@ -96,15 +107,17 @@ public partial class Panel
         {
             AddLine("You",text);
             AddLine(direct ? "Darling" : "Darling · Qwen3",answer);
-            if(!direct && expanded && current!="Chat") { SelectPage("Chat"); Scroll.ScrollToBottom(); }
-            if((ReadChat.IsChecked==true || direct && store.Voice.AutoRead) &&
+            if(!spoken && !direct && expanded && current!="Chat") { SelectPage("Chat"); Scroll.ScrollToBottom(); }
+            if(!spoken && (ReadChat.IsChecked==true || direct && store.Voice.AutoRead) &&
                 persona.Mode!=Personality.Silent && !assistant.Queue.Stopped && !exiting)
                 await Speak(answer,store.Voice,persona,lastScript);
         }
+        return answer;
     }
 
     private async void Talk(object sender,RoutedEventArgs e)
     {
+        if(hands!=null) { EndHandsFree(); return; }
         if(listening!=null) {listening.Cancel();return;}
         if(!models.HasHearing) {Reply.Text="Speech input pack missing. Type a message or install the Hearing pack.";return;}
         if(!IsActive || !Available || privateSession || assistant.Queue.Stopped || assistant.Queue.Busy ||
@@ -114,7 +127,11 @@ public partial class Panel
         var grant=Guid.NewGuid();
         var plan=Plan.Create(Source.Typed,new ListenStep(grant));
         var language=store.Preferences.Language;
+        var voice=SpokenVoice;
+        Guid? appGrant=VoiceApps.IsChecked==true ? grant : null;
+        VoiceApps.IsEnabled=FastVoice.IsEnabled=false;
         int version=++generation;
+        string? question=null;
         using var finish=new CancellationTokenSource();
         listening=finish;
         Input.IsReadOnly=true;
@@ -129,7 +146,7 @@ public partial class Panel
             {
                 Registry.Require(plan,new(Available,privateSession,Microphone:grant));
                 byte[]? audio;
-                try { audio=Microphone.Capture(ticket,finish.Token); }
+                try { audio=this.audio.Capture(ticket,finish.Token); }
                 catch(IOException) {return new(Outcome.Failed,"Mic unavailable. Check the default input and Windows microphone privacy settings.");}
                 if(audio==null) return new(Outcome.Skipped,"No speech detected. Mic off. Try Talk again.");
                 try
@@ -150,12 +167,7 @@ public partial class Panel
             if(exiting || assistant.Queue.Stopped) return;
             if(generation!=version || !IsActive) {Reply.Text="Mic off. Request discarded.";return;}
             if(result.State!=Outcome.Verified) {Reply.Text=result.Message;return;}
-            // A transcript has no authority. Only a subsequent deliberate submission can run it.
-            draft=result.Message;
-            Input.Text=draft;
-            Input.CaretIndex=draft.Length;
-            Input.Focus();
-            Reply.Text="Mic off · review the transcript. Edit it or press Run to send.";
+            question=result.Message;
         }
         finally
         {
@@ -166,10 +178,30 @@ public partial class Panel
                 Input.IsReadOnly=false;
                 TalkButton.Content="Talk · 12s";
                 AutomationProperties.SetName(TalkButton,"Talk once using the default microphone for up to 12 seconds");
+                VoiceApps.IsEnabled=true;
+                FastVoice.IsEnabled=quick.HasChat;
+                if(appGrant!=null) VoiceApps.IsChecked=false;
                 TalkButton.IsEnabled=true;
                 MuteButton.Visibility=Visibility.Collapsed;
                 SetState();
             }
         }
+        if(question==null || exiting || assistant.Queue.Stopped || privateSession || generation!=version) return;
+        await SendTurn(question,grant,appGrant,voice);
+    }
+
+    internal async Task SendTurn(string question,Guid grant,Guid? appGrant,VoiceProfile voice)
+    {
+        if(exiting || assistant.Queue.Stopped || privateSession || !Available || FocusMode.IsChecked==true) return;
+        question=HandsFree.CommandText(question);
+        var route=HandsFree.Route(question,appGrant==grant);
+        if(route==VoiceRoute.Standby) {Reply.Text="Microphone off.";return;}
+        try
+        {
+            var answer=await RespondToVoice(question,route,grant,appGrant,CancellationToken.None);
+            if(string.IsNullOrWhiteSpace(answer) || exiting || privateSession || assistant.Queue.Stopped) return;
+            await Speak(HandsFree.SpokenSummary(answer),voice,store.Personality,lastScript,grant);
+        }
+        catch(OperationCanceledException) { }
     }
 }

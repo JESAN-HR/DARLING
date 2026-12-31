@@ -41,7 +41,7 @@ public sealed class VoiceWorker
     public async Task<Report> Speak(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken mute,
         Action<string> status) => await Run(request,ticket,mute,status,Play);
 
-    internal async Task<Report> Run(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken mute,
+    public async Task<Report> Run(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken mute,
         Action<string> status, Func<byte[],CancellationToken,Task> sink)
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ticket.Token,mute);
@@ -111,7 +111,33 @@ public sealed class VoiceWorker
         }
     }
 
-    private static async Task Play(byte[] pcm,CancellationToken ct)
+    public Task<Report> PrepareCue(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken token,List<byte[]> frames)
+    {
+        var file=Path.Combine(root,"default-cues.pcm");
+        if(request with {Profile=request.Profile with {AutoRead=false}}==SpeechRequest.DefaultCues && File.Exists(file))
+        {
+            ticket.Check();
+            token.ThrowIfCancellationRequested();
+            DemoWorkspace.CheckLocal(file);
+            DemoWorkspace.CheckLocal(Checksums);
+            using var input=File.OpenRead(file);
+            if(input.Length is <100 or >1440000 || !File.ReadLines(Checksums).Contains(
+                Convert.ToHexString(SHA256.HashData(input))+" default-cues.pcm")) throw new InvalidDataException();
+            input.Position=0;
+            using var reader=new BinaryReader(input);
+            for(int i=0;i<3;i++)
+            {
+                int length=reader.ReadInt32();
+                if(length is <100 or >480000 || length%2!=0 || length>input.Length-input.Position) throw new InvalidDataException();
+                frames.Add(reader.ReadBytes(length));
+            }
+            if(input.Position!=input.Length) throw new InvalidDataException();
+            return Task.FromResult(new Report(Outcome.Verified,"Default voice cues ready."));
+        }
+        return Run(request,ticket,token,_=>{},(data,_)=> { frames.Add(data); return Task.CompletedTask; });
+    }
+
+    public static async Task Play(byte[] pcm,CancellationToken ct)
     {
         using var stream=new MemoryStream();
         using(var writer=new BinaryWriter(stream,Encoding.ASCII,true))

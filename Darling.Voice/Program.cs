@@ -44,6 +44,18 @@ try
         }
         return 0;
     }
+    if(args is ["--cues"])
+    {
+        using var file=new BinaryWriter(File.Create("default-cues.pcm"));
+        var cues=SpeechRequest.DefaultCues;
+        foreach(string phrase in SpeechText.Phrases(cues.Text))
+        {
+            short[] samples=Render(cues with {Text=phrase});
+            file.Write(samples.Length*2);
+            file.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan()));
+        }
+        return 0;
+    }
     string? request=Console.ReadLine();
     if (request==null || request.Length>8192) return 2;
     var input=JsonSerializer.Deserialize<SpeechRequest>(request) ?? throw new InvalidDataException();

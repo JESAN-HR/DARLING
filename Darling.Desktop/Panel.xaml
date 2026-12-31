@@ -206,6 +206,7 @@
         </StackPanel.Resources>
         <Button Content="Today" Tag="&#xE80F;" Click="Navigate"/>
         <Button Content="Chat" Tag="&#xE8BD;" Click="Navigate"/>
+        <Button Content="Desktop" Tag="&#xE7F4;" Click="Navigate"/>
         <Button Content="Tasks" Tag="&#xE9D5;" Click="Navigate"/>
         <Button Content="Memory" Tag="&#xE8F1;" Click="Navigate"/>
         <Button Content="Routines" Tag="&#xE895;" Click="Navigate"/>
@@ -242,6 +243,16 @@
           </Grid>
          </Border>
          <TextBlock x:Name="Models" TextWrapping="Wrap" Foreground="#9EE4F8" Margin="2,1,0,8"/>
+         <Border CornerRadius="14" Padding="14,9" Background="#292C86BE" BorderBrush="{StaticResource Rim}" BorderThickness="1" Margin="0,1,0,8">
+          <StackPanel>
+           <Button x:Name="StartApps" Content="Start hands-free + allow app launches" Click="StartWithApps" HorizontalAlignment="Left" ToolTip="Anyone nearby can wake DARLING and launch installed apps for up to 30 minutes. Mute ends access."/>
+           <CheckBox x:Name="HandsSwitch" Content="Hands-free · Hey Darling" Click="ToggleHandsFree" ToolTip="Allow the default microphone while waiting for Hey Darling and during follow-ups."/>
+           <TextBlock x:Name="HandsInfo" Text="Mic stays on in the tray for up to 30 minutes. Replies play aloud. Mute ends the session." TextWrapping="Wrap" FontSize="13" Foreground="#D4E8FF" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
+           <CheckBox x:Name="VoiceApps" Checked="AppConsentChanged" Unchecked="AppConsentChanged" Content="Allow voice to open apps · anyone nearby" FontSize="13" Margin="0,7,0,0" ToolTip="Use during hands-free or for the next Talk request. Anyone nearby could open apps. Ends after the voice session."/>
+           <CheckBox x:Name="FastVoice" Content="Quick chat · keep my selected voice" FontSize="13" Margin="0,7,0,0" ToolTip="Turn off for the larger chat model. Your voice selection stays the same."/>
+           <TextBlock x:Name="HeardText" TextWrapping="Wrap" MaxHeight="55" Foreground="#FDA4CF" FontSize="13"/>
+          </StackPanel>
+         </Border>
          <DockPanel Margin="0,3,0,5">
           <CheckBox x:Name="FocusMode" DockPanel.Dock="Right" Content="Focus mode" Click="ToggleFocus" ToolTip="Pause searches, speech and reminder popups"/>
           <TextBlock Text="Quick actions" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center"/>
@@ -269,7 +280,7 @@
           </DockPanel>
          </Border>
          <TextBlock Text="Command guide" Style="{StaticResource Heading}"/>
-         <TextBlock Text="Try “Remind me in 1 minute: stretch” or use a phrase below." Style="{StaticResource Hint}"/>
+         <TextBlock Text="Try “Open Chrome browser”, “Go to YouTube” or “Show me voice settings”. Share a window in Desktop for live help." Style="{StaticResource Hint}"/>
          <TextBlock x:Name="Aliases" TextWrapping="Wrap" Foreground="#E0EFFD" LineHeight="28"/>
         </StackPanel>
      <StackPanel x:Name="Chat">
@@ -280,8 +291,52 @@
       <TextBlock x:Name="ChatInfo" Style="{StaticResource Hint}"/>
       <CheckBox x:Name="ReadChat" Content="Read chat replies aloud this session" Margin="0,8,0,8"/>
       <TextBlock Text="The last two exchanges can provide context. Answers can be wrong. Chat cannot operate your PC." Style="{StaticResource Hint}"/>
-      <TextBlock Text="Talk uses the default microphone once for up to 12 seconds. Review the draft and press Run. Cancel discards it. No wake word." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Talk sends a spoken question automatically after a pause. For follow-ups without tapping Talk, turn on hands-free in Today." Style="{StaticResource Hint}"/>
       <StackPanel x:Name="Messages" Margin="0,12,0,0"/>
+     </StackPanel>
+     <StackPanel x:Name="DesktopPage">
+      <TextBlock Text="Desktop control" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Try “Open Chrome browser”, “Open Spotify” or “Go to YouTube”. App names come from Windows. For new software, say “Open” and its Windows Start name." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <Button Content="Refresh installed apps" Click="ListApps"/>
+       <ComboBox x:Name="InstalledNames" Width="230" AutomationProperties.Name="Registered Windows apps" IsTextSearchEnabled="True"/>
+      </WrapPanel>
+      <WrapPanel>
+       <TextBox x:Name="ShortName" Width="160" MaxLength="40" AutomationProperties.Name="App nickname" ToolTip="An easy name, like blue bird"/>
+       <Button Content="Use nickname this session" Click="SetAppName"/>
+      </WrapPanel>
+      <TextBlock x:Name="AppNote" TextWrapping="Wrap" Foreground="#FDA4CF"/>
+      <Border x:Name="SiteReview" Visibility="Collapsed" CornerRadius="12" BorderBrush="#FDA4CF" BorderThickness="1" Padding="12" Margin="0,6">
+       <StackPanel>
+        <TextBlock x:Name="SiteAddress" TextWrapping="Wrap" FontWeight="SemiBold"/>
+        <TextBlock Text="Your browser can send cookies and use your signed-in account. Allow this home page for 10 minutes. No automatic form submission." Style="{StaticResource Hint}"/>
+        <WrapPanel><Button Content="Allow and open" Click="AllowSite"/><Button Content="Decline" Click="DenySite"/></WrapPanel>
+       </StackPanel>
+      </Border>
+      <TextBlock x:Name="SiteScope" Text="Web access off" TextWrapping="Wrap"/>
+      <Button Content="Connect Chrome tab · 5 min" Click="ConnectTab" HorizontalAlignment="Left"/>
+      <TextBlock x:Name="TabStatus" TextWrapping="Wrap" Text="Optional extension required. Share one public page via the DARLING extension."/>
+      <TextBlock Text="Live window · 5 minutes" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Choose a non-sensitive app. DARLING checks visible accessibility labels while the window is in front. Browser pages and protected controls are excluded." Style="{StaticResource Hint}"/>
+      <CheckBox x:Name="PermitClicks" Content="Allow scrolling, reviewed clicks and drafts, or Calculator keys"/>
+      <WrapPanel>
+       <Button Content="Pick another app · 4s" Click="ChooseWindow"/>
+       <Button x:Name="ConfirmWindow" Visibility="Collapsed" Content="Confirm window" Click="ConfirmShare"/>
+       <Button Content="Share Calculator" Click="ShareCalculator"/>
+       <Button Content="Share Notepad" Click="ShareNotepad"/>
+       <Button Content="Disconnect all" Click="DisconnectDesktop"/>
+      </WrapPanel>
+      <TextBlock x:Name="LiveScope" Text="No window shared" TextWrapping="Wrap" Foreground="#FDA4CF"/>
+      <TextBlock x:Name="LiveText" TextWrapping="Wrap" Margin="0,6" FontSize="16"/>
+      <TextBlock Text="Try “Read my screen”, “Point to Home”, “Click Home” or “Scroll down”. To type, focus an empty field and say “Type hello world”." Style="{StaticResource Hint}"/>
+      <Border x:Name="Insertion" Visibility="Collapsed" BorderBrush="#FDA4CF" BorderThickness="1" CornerRadius="12" Padding="12">
+       <StackPanel>
+        <TextBlock x:Name="InsertHeading" Text="Insert once in the shared empty Notepad editor" FontWeight="SemiBold"/>
+        <TextBlock x:Name="InsertText" TextWrapping="Wrap" Margin="0,7" FontSize="17"/>
+        <TextBlock Text="Switch back within 10 seconds. The app can autosave or transmit changes. Approve only if you know the effect." Style="{StaticResource Hint}"/>
+        <WrapPanel><Button x:Name="ApprovalButton" Content="Approve insertion" Click="ApproveInsert"/><Button Content="Discard" Click="DiscardInsert"/></WrapPanel>
+       </StackPanel>
+      </Border>
      </StackPanel>
      <StackPanel x:Name="Tasks">
       <TextBlock Text="Activity" Style="{StaticResource Heading}"/>
@@ -300,10 +355,10 @@
      </StackPanel>
      <StackPanel x:Name="Memory">
       <TextBlock Text="Personal preferences" Style="{StaticResource Heading}"/>
-      <TextBlock Text="Name and greeting · no background wake detection" Style="{StaticResource Hint}"/>
+      <TextBlock Text="Name and typed greeting · voice activation stays Hey Darling" Style="{StaticResource Hint}"/>
       <WrapPanel>
        <TextBox x:Name="AssistantName" Width="160" MaxLength="32" AutomationProperties.Name="Assistant name"/>
-       <TextBox x:Name="Phrase" Width="245" MaxLength="64" AutomationProperties.Name="Preferred wake phrase"/>
+       <TextBox x:Name="Phrase" Width="245" MaxLength="64" AutomationProperties.Name="Typed greeting"/>
       </WrapPanel>
       <WrapPanel>
        <ComboBox x:Name="LanguageChoice" Width="130" AutomationProperties.Name="Reply language"/>
@@ -351,6 +406,11 @@
       <TextBlock x:Name="Granted" TextWrapping="Wrap" Margin="0,10"/>
       <WrapPanel><Button Content="Organize PDFs" Click="Example" Style="{StaticResource Primary}"/><Button Content="Undo moves" Click="Example"/></WrapPanel>
       <TextBlock Text="One Calculator button" Style="{StaticResource Heading}"/>
+      <TextBlock Text="Place one Standard Calculator beside DARLING. Find once lets DARLING locate and outline a visible button for five seconds." Style="{StaticResource Hint}"/>
+      <WrapPanel>
+       <ComboBox x:Name="CalculatorKey" Width="180" AutomationProperties.Name="Calculator button to locate"/>
+       <Button x:Name="LocateButton" Content="Find once" Click="LocateCalculatorButton"/>
+      </WrapPanel>
       <TextBlock Text="Allow reading a single button label under your pointer within 45 seconds. No screenshot, clicks or typing." Style="{StaticResource Hint}"/>
       <WrapPanel>
        <Button Content="Grant one read" Click="GrantButton"/>
@@ -367,7 +427,7 @@
       <TextBlock x:Name="Excerpts" TextWrapping="Wrap" Margin="0,8"/>
       <TextBlock Text="Private session" Style="{StaticResource Heading}"/>
       <TextBlock Text="Hides saved reminders and activity, pauses delivery and disables new saved tasks, settings and file writes. Previously admitted actions can still finish. No command history is stored." Style="{StaticResource Hint}"/>
-      <TextBlock Text="Talk grants one microphone request. No background listening, browser access or automatic startup." Style="{StaticResource Hint}"/>
+      <TextBlock Text="Talk grants one request. Hands-free in Today also allows background keyword detection. Mute or Stop to revoke." Style="{StaticResource Hint}"/>
      </StackPanel>
      <StackPanel x:Name="Lists">
       <TextBlock Text="GitHub · local comparison" Style="{StaticResource Heading}"/>
@@ -479,7 +539,7 @@
        <Button DockPanel.Dock="Right" Content="Run   ↵" Padding="21,11" Margin="0" Style="{StaticResource Primary}" Click="Run"/>
        <Button x:Name="TalkButton" DockPanel.Dock="Right" Content="Talk · 12s" Tag="&#xE720;" Click="Talk" Margin="0,0,7,0" Padding="13,9"
                AutomationProperties.Name="Talk once using the default microphone for up to 12 seconds"
-               ToolTip="Allow one microphone request, up to 12 seconds. Review before Run. Cancel to discard."/>
+               ToolTip="Speak once. Questions send automatically after a pause. Cancel to discard."/>
        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="21" Margin="11,0,5,0" Foreground="#8CDEFF" VerticalAlignment="Center"/>
        <Grid>
         <TextBlock Text="Ask Darling in English, বাংলা or Banglish" Margin="14,0,0,0" VerticalAlignment="Center" FontSize="16" Foreground="#A3BFD7" IsHitTestVisible="False">

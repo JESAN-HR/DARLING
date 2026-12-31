@@ -26,7 +26,7 @@ public partial class Panel
         StartHour.SelectedItem = settings.QuietStart;
         EndHour.SelectedItem = settings.QuietEnd;
         Welcome.Visibility = settings.Welcomed ? Visibility.Collapsed : Visibility.Visible;
-        WelcomeText.Text = "Local processing. Talk opens your mic for one request. No background listening.";
+        WelcomeText.Text = "Mic off by default. Hands-free is local and optional.";
         Tint.Value=settings.GlassOpacity;
         SetGlass();
         PanelKey.SelectedItem = settings.CommandKey;
@@ -38,6 +38,7 @@ public partial class Panel
 
     private void Apply(Settings value)
     {
+        EndHandsFree();
         store.SaveSettings(value);
         keys?.Rebind(value);
         ShortcutStatus();
@@ -85,12 +86,15 @@ public partial class Panel
         if (!CanChange(true) || MessageBox.Show(this,
             "Clear preferences, study apps, reminders, event history and undo records? This cannot be undone. Demo files, exports and migration backups will remain.",
             "Clear DARLING records", MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) != MessageBoxResult.Yes || !CanChange(true)) return;
+        EndHandsFree();
+        VoiceApps.IsChecked=false;
         RevokeReader();
         ClearLists();
         ClearSearch();
         assistant.Revoke();
         DropReview();
         store.ClearRecords();
+        Disconnect();
         EraseConversation();
         ReadChat.IsChecked=false;
         Input.Clear();
@@ -134,13 +138,16 @@ public partial class Panel
     }
     private void Revoke(object sender, RoutedEventArgs e)
     {
+        Disconnect();
+        EndHandsFree();
+        VoiceApps.IsChecked=false;
         RevokeReader();
         ClearLists();
         ClearSearch();
         assistant.Revoke();
         DropReview();
         Grants();
-        Reply.Text = "All temporary folder grants revoked.";
+        Reply.Text = "Temporary grants revoked.";
     }
     private void Grants()
     {
@@ -151,6 +158,9 @@ public partial class Panel
     }
     private void Privacy(object sender, RoutedEventArgs e)
     {
+        Disconnect();
+        EndHandsFree();
+        VoiceApps.IsChecked=false;
         if (assistant.Queue.Busy)
         {
             PrivateBox.IsChecked = privateSession;

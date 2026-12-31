@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Darling.Core;
 
-public enum Intent { Unknown, Calculator, Time, Reminder, Short, Study, Organize, Stop, Undo, Inspect }
+public enum Intent { Unknown, Calculator, Time, Reminder, Short, Study, Organize, Stop, Undo, Inspect, Notepad }
 public enum Source { Typed, Routine, Model, Document, Web, Screen, Memory, Voice }
 public enum Script { English, Bengali, Banglish }
 public sealed record Command(Intent Intent, Script Script = Script.English, int Minutes = 0, string Text = "")
@@ -21,6 +21,7 @@ public static partial class Router
     public static readonly IReadOnlyList<(Intent Intent, string English, string Bengali, string Banglish)> Aliases =
         Array.AsReadOnly<(Intent, string, string, string)>([
             (Intent.Calculator, "Open Calculator", "ক্যালকুলেটর খোলো", "Calculator kholo"),
+            (Intent.Notepad, "Open Notepad", "নোটপ্যাড খোলো", "Notepad kholo"),
             (Intent.Time, "What time is it?", "এখন কয়টা বাজে?", "Ekhon koyta baje?"),
             (Intent.Reminder, "Remind me in 10 minutes", "১০ মিনিট পরে মনে করিয়ে দিও", "10 minute por mone koriye dio"),
             (Intent.Short, "Use short replies", "ছোট করে উত্তর দাও", "Short kore bolo"),

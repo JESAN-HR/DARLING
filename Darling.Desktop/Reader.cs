@@ -5,6 +5,46 @@ namespace Darling.Desktop;
 public partial class Panel
 {
     private ButtonReader? reader;
+    private ButtonOutline? outline;
+
+    private async void LocateCalculatorButton(object sender,RoutedEventArgs e)
+    {
+        if(!CanChange(true) || CalculatorKey.SelectedItem is not string button || FocusMode.IsChecked==true) return;
+        EndHandsFree();
+        RevokeReader();
+        ButtonReader grant;
+        try { reader=grant=ButtonReader.Calculator(new WindowInteropHelper(this).Handle); }
+        catch { Reply.Text="Open one Standard Calculator beside DARLING first."; return; }
+        ButtonScope.Text=$"Finding {button} once…";
+        var plan=Plan.Create(Source.Typed,new InspectStep(grant.Identity));
+        Rect bounds=Rect.Empty;
+        var result=await assistant.Queue.Submit(plan.Id,"control.read",ticket=>
+        {
+            Registry.Require(plan,new(Available,privateSession,Window:grant.Active ? grant.Identity : null));
+            var match=grant.Locate(button,ticket);
+            bounds=match.Bounds;
+            return Task.FromResult(new Report(Outcome.Verified,$"UI Automation · Calculator button “{match.Label}”"));
+        });
+        if(reader!=grant || assistant.Queue.Stopped || exiting) return;
+        bool show=grant.Active && result.State==Outcome.Verified && IsVisible && current=="Access" &&
+            button==CalculatorKey.SelectedItem as string;
+        RevokeReader();
+        if(!show) { Reply.Text="Couldn't verify the button. Keep Calculator visible and DARLING focused."; return; }
+        Reply.Text=result.Message;
+        ShowOutline(bounds);
+    }
+    private async void ShowOutline(Rect bounds)
+    {
+        outline?.Close();
+        try
+        {
+            var mark=outline=new ButtonOutline(bounds);
+            mark.Show();
+            await Task.Delay(TimeSpan.FromSeconds(5));
+            if(outline==mark) RevokeReader();
+        }
+        catch { RevokeReader(); Reply.Text="Couldn't show the outline."; }
+    }
     private void GrantButton(object sender,RoutedEventArgs e)
     {
         if (!CanChange(true)) return;
@@ -22,6 +62,8 @@ public partial class Panel
     }
     private void RevokeReader()
     {
+        outline?.Close();
+        outline=null;
         reader?.Revoke();
         reader=null;
         ButtonScope.Text="No window access";

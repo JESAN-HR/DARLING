@@ -17,7 +17,7 @@ public sealed class Conversation
     private static string Plain(string s) => s.Replace("<|", "< |").Replace("|>", "| >")
         .Replace("<think>", "").Replace("</think>", "").Replace('\0',' ');
 
-    public string Prompt(string text, Settings prefs, Persona persona)
+    public string Prompt(string text, Settings prefs, Persona persona, bool spoken=false)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Length > 512 || text.Contains('\0'))
             throw new InvalidDataException();
@@ -26,7 +26,11 @@ public sealed class Conversation
             "বাংলা" => "Use Bengali script.",
             "Banglish" => "Use Bengali written in Latin letters.",
             "English" => "Use English.",
-            _ => "Reply in the user's language. Match English, বাংলা or romanized Bangla."
+            _ when text.Any(c=>c is >= 'ঀ' and <= '৿') => "Reply in Bengali script.",
+            _ when Router.Normalize(text).Split(' ').Count(w=>w is "ami" or "tumi" or "amar" or "ki" or
+                "kemon" or "acho" or "eta" or "keno" or "bolo" or "koro" or "kore" or "dao" or "bhalo")>=2
+                => "Use Bengali written in Latin letters.",
+            _ => "Use English."
         };
         string tone = persona.Mode switch
         {
@@ -37,18 +41,18 @@ public sealed class Conversation
         };
         string name = persona.Mode is Personality.Professional or Personality.Silent ||
             string.IsNullOrWhiteSpace(persona.Nickname) ? "" : $" Address the user as {persona.Nickname}.";
-        string size = prefs.ShortReplies ? "One short sentence." : "Answer directly in up to three short sentences.";
-        var prompt = new StringBuilder("<|im_start|>system\nYou are Darling, a private offline desktop companion. ")
+        string size = spoken || prefs.ShortReplies ? "One short spoken sentence." : "At most three short sentences.";
+        var prompt = new StringBuilder("<|im_start|>system\nYou are Darling. ")
             .Append(tone).Append(name).Append(' ').Append(language).Append(' ').Append(size)
-            .Append(" Chat only. You cannot execute commands, read the screen or access the internet. ")
-            .Append("Never say you performed an action. The microphone is off between Talk requests.<|im_end|>\n");
+            .Append(spoken ? " Chat only. Never claim actions." : " Chat only. No tools, screen or internet. Never claim to perform actions.")
+            .Append("<|im_end|>\n");
         string tail = $"<|im_start|>user\n{Plain(text)}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
         // Conservative byte budget keeps even multi-script input within the 2048-token context.
         var history = "";
         foreach (var turn in turns.Reverse())
         {
             string pair = $"<|im_start|>user\n{Plain(turn.Question)}<|im_end|>\n<|im_start|>assistant\n{Plain(turn.Reply)}<|im_end|>\n";
-            if (Encoding.UTF8.GetByteCount(prompt.ToString()+pair+history+tail)>1750) break;
+            if (Encoding.UTF8.GetByteCount(prompt.ToString()+pair+history+tail)>(spoken?1050:1750)) break;
             history = pair + history;
         }
         return prompt.Append(history).Append(tail).ToString();

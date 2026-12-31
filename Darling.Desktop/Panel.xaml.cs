@@ -33,11 +33,24 @@ public partial class Panel : Window, IDisposable
     private bool Available => keys is { EmergencyAvailable: true, LockWatch: true };
 
     public Panel(DataPaths paths, string user, LocalStore store)
+        : this(paths,user,store,new LocalInference(),new VoiceWorker(),HandsFreeAudio.Default) { }
+
+    internal Panel(DataPaths paths,string user,LocalStore store,LocalInference models,
+        VoiceWorker voiceWorker,HandsFreeAudio audio)
     {
+        this.models=models;
+        quick=models.FastPack();
+        this.voiceWorker=voiceWorker;
+        this.audio=audio;
         this.paths = paths;
         this.user = user;
         this.store = store;
         InitializeComponent();
+        FastVoice.IsEnabled=quick.HasChat;
+        FastVoice.IsChecked=FastVoice.IsEnabled;
+        if(!FastVoice.IsEnabled) FastVoice.Content="Fast replies · install the optional Quick pack";
+        CalculatorKey.ItemsSource=Guide.Buttons;
+        CalculatorKey.SelectedIndex=0;
         Mark.Content = Orb.Symbol();
         Icon = Orb.Logo;
         assistant = new(store, clock, user, () => Available, launcher.Launch);
@@ -60,6 +73,8 @@ public partial class Panel : Window, IDisposable
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open DARLING", null, (_,_) => ShowPanel());
         menu.Items.Add("Show orb", null, (_,_) => orb.Show());
+        menu.Items.Add("End hands-free",null,(_,_)=>EndHandsFree());
+        menu.Items.Add("Disconnect desktop",null,(_,_)=>DisconnectDesktop(this,new RoutedEventArgs()));
         menu.Items.Add("Stop", null, (_,_) => Stop());
         menu.Items.Add("Exit", null, (_,_) => ExitApp());
         tray = new Forms.NotifyIcon
@@ -68,6 +83,7 @@ public partial class Panel : Window, IDisposable
         };
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) ShowPanel(); };
         timer.Tick += (_,_) => Tick();
+        watchWindow.Tick+=RefreshShared;
         Aliases.Text = string.Join("\n", Router.Aliases.Select(a => $"{a.English}     ·     {a.Bengali}     ·     {a.Banglish}"));
         LanguageChoice.ItemsSource = new[] { "Auto","English","বাংলা","Banglish" };
         StartHour.ItemsSource = EndHour.ItemsSource = Enumerable.Range(0,24).ToArray();
@@ -146,10 +162,11 @@ public partial class Panel : Window, IDisposable
 
     private void SelectPage(string name)
     {
+        ClearGuide();
         current = name;
         SetExpanded(true);
         foreach (FrameworkElement page in Pages.Children)
-            page.Visibility = page.Name == (name is "Language" or "Voice" ? name+"Page" : name) ? Visibility.Visible : Visibility.Collapsed;
+            page.Visibility = page.Name == (name is "Language" or "Voice" or "Desktop" ? name+"Page" : name) ? Visibility.Visible : Visibility.Collapsed;
         foreach (Button nav in Nav.Children)
         {
             bool selected = (string)nav.Content == name;
@@ -193,6 +210,7 @@ public partial class Panel : Window, IDisposable
     {
         var c = Router.Parse(text);
         if (c.Intent == Intent.Stop) { Stop(); return; }
+        if (hands!=null) EndHandsFree();
         if (listening!=null || thinking) { Reply.Text="Use Cancel or Stop to interrupt."; return; }
         if (string.IsNullOrWhiteSpace(text)) { Reply.Text="Type a message or select Talk."; return; }
         bool fromMic = draft!=null && text==draft;
@@ -205,6 +223,11 @@ public partial class Panel : Window, IDisposable
         }
         mute?.Cancel();
         if (review != null) DropReview();
+        if(!assistant.Queue.Stopped && Guide.Find(text) is { } target)
+        { Reply.Text=ShowGuide(target); return; }
+        if(!assistant.Queue.Stopped && DesktopRequest.Parse(text) is { } request &&
+            (request.Intent!=DesktopIntent.Explain || lastGuide!=null || lastKey!=null))
+        { Reply.Text=await ControlDesktop(request,null);return; }
         if (c.Intent == Intent.Inspect) { await InspectButton(); return; }
         if (c.Intent == Intent.Reminder && c.Text == "" && !assistant.Queue.Stopped)
         {
@@ -222,6 +245,8 @@ public partial class Panel : Window, IDisposable
         }
         if (c.Intent==Intent.Unknown && !assistant.Queue.Stopped)
         {
+            if(Destination.Requests(text) is { Length:>0 } destinations)
+            { Reply.Text=await OpenRequests(destinations,null,null,default);return; }
             await Converse(text,fromMic);
             return;
         }
@@ -233,7 +258,7 @@ public partial class Panel : Window, IDisposable
         lastScript=c.Script;
         if (report.State==Outcome.Verified && !privateSession && store.Voice.AutoRead &&
             store.Personality.Mode!=Personality.Silent && !assistant.Queue.Stopped &&
-            c.Intent is Intent.Time or Intent.Reminder or Intent.Calculator or Intent.Study or Intent.Short)
+            c.Intent is Intent.Time or Intent.Reminder or Intent.Calculator or Intent.Notepad or Intent.Study or Intent.Short)
             await Speak(styled,store.Voice,store.Personality,c.Script);
         if (c.Intent == Intent.Reminder && report.State == Outcome.Verified) RefreshToday();
         if (c.Intent == Intent.Short) Short.IsChecked = store.Preferences.ShortReplies;
@@ -249,12 +274,14 @@ public partial class Panel : Window, IDisposable
     private void SetState()
     {
         if (disposed) return;
-        string name = assistant.Queue.Stopped ? "Stopped" : listening!=null ? (decoding ? "Reading" : "Listening") :
+        string name = assistant.Queue.Stopped ? "Stopped" : hands!=null ? handsState : listening!=null ? (decoding ? "Reading" : "Listening") :
             thinking ? "Thinking" : assistant.Queue.Busy ? "Acting" : review != null ? "Review" : "Ready";
         StateDot.Fill=assistant.Queue.Stopped ? System.Windows.Media.Brushes.Salmon : review!=null ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Aquamarine;
-        State.Text = name + (privateSession ? " · Private" : "");
+        bool sharing=live!=null || tab!=null;
+        State.Text = name + (privateSession ? " · Private" : sharing ? " · Sharing" : "");
+        tray.Text="DARLING"+(hands!=null ? $" · hands-free · {name}" : "")+(sharing ? " · sharing" : "");
         RearmButton.Visibility = assistant.Queue.Stopped ? Visibility.Visible : Visibility.Collapsed;
-        orb.SetState(name, Reduced.IsChecked != false || !SystemParameters.ClientAreaAnimation);
+        orb.SetState(sharing && name=="Ready" ? "Sharing" : name, Reduced.IsChecked != false || !SystemParameters.ClientAreaAnimation);
     }
 
     private void OnTask(Notice n)
@@ -266,9 +293,15 @@ public partial class Panel : Window, IDisposable
 
     public void Stop()
     {
+        RevokeHandsFree();
+        live?.Revoke();
+        tab?.Dispose();
         bool inFlight = assistant.Cancel(true);
         Post(() =>
         {
+            ClearGuide();
+            Disconnect();
+            VoiceApps.IsChecked=false;
             EraseConversation();
             ReadChat.IsChecked=false;
             DropReview();
@@ -291,6 +324,8 @@ public partial class Panel : Window, IDisposable
     }
     private void Cancel(object sender, RoutedEventArgs e)
     {
+        Disconnect();
+        EndHandsFree();
         generation++;
         if(draft!=null) { draft=null; Input.Clear(); }
         bool active = assistant.Cancel();
@@ -331,6 +366,9 @@ public partial class Panel : Window, IDisposable
     {
         if (FocusMode.IsChecked==true)
         {
+            RevokeReader();
+            EndHandsFree();
+            Disconnect();
             CancelMicrophone();
             if (thinking) { generation++; assistant.Cancel(); }
             mute?.Cancel();
@@ -342,6 +380,7 @@ public partial class Panel : Window, IDisposable
     private DateTimeOffset nextBrief;
     private void Tick()
     {
+        ExpireDesktop();
         if (review != null && review.Expires <= clock.GetUtcNow()) { DropReview(); Reply.Text = "Review expired."; }
         if(reader!=null && reader.Expires<=clock.GetUtcNow()) RevokeReader();
         if (search is { Active:false }) ClearSearch();
@@ -358,7 +397,7 @@ public partial class Panel : Window, IDisposable
         {
             tray.ShowBalloonTip(5000, "DARLING", "A reminder is due. Open Today to read it.", Forms.ToolTipIcon.Info);
             RefreshToday();
-            if (review == null) Reply.Text = "Reminder due · see Today.";
+            if (review == null && hands==null) Reply.Text = "Reminder due · see Today.";
         }
     }
     private void RefreshBrief()
@@ -403,6 +442,7 @@ public partial class Panel : Window, IDisposable
     {
         if (exiting) return;
         exiting = true;
+        RevokeHandsFree();
         assistant.Cancel(true);
         timer.Stop();
         while (assistant.Queue.Busy) await Task.Delay(50);
@@ -414,6 +454,9 @@ public partial class Panel : Window, IDisposable
     {
         if (disposed) return;
         disposed = exiting = true;
+        Disconnect();
+        RevokeReader();
+        RevokeHandsFree();
         assistant.Cancel(true);
         timer.Stop();
         keys?.Dispose();

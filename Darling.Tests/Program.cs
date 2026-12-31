@@ -52,11 +52,146 @@ Test("Chat and microphone authority", () =>
     Reject(()=>Registry.Require(Plan.Create(Source.Voice,new ChatStep()),access));
     Reject(()=>Registry.Require(Plan.Create(Source.Model,new AppStep("calculator")),access));
 });
-Test("27 multilingual aliases", () =>
+Test("Hands-free grants and untrusted speech", () =>
+{
+    var id=Guid.NewGuid();
+    var access=new Access(true,false,HandsFree:id);
+    var wake=Plan.Create(Source.Typed,new WakeStep(id));
+    Registry.Require(wake,access);
+    Registry.Require(Plan.Create(Source.Voice,new ChatStep()),access);
+    Registry.Require(Plan.Create(Source.Voice,new SpeakStep("Hi")),access);
+    Registry.Require(Plan.Create(Source.Voice,new ClockStep()),access);
+    Reject(()=>Registry.Require(wake,access with { HandsFree=Guid.NewGuid() }));
+    Reject(()=>Registry.Require(wake,access with { Emergency=false }));
+    Reject(()=>Registry.Require(wake,access with { Private=true }));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new WakeStep(id)),access));
+    Reject(()=>Registry.Require(Plan.Create(Source.Routine,new WakeStep(id)),access));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new AppStep("calculator")),access));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new ReminderStep(5,"test")),access));
+    Reject(()=>Registry.Require(Plan.Create(Source.Model,new ChatStep()),access));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new ClockStep()),access with {Private=true}));
+    Check(HandsFree.Route("Go to sleep.")==VoiceRoute.Standby);
+    Check(HandsFree.Route("Stop listening!") == VoiceRoute.End);
+    Check(HandsFree.Route("মাইক বন্ধ করো।")==VoiceRoute.End);
+    Check(HandsFree.Route("mute")==VoiceRoute.End);
+    Check(HandsFree.Route("Stop.")==VoiceRoute.Stop);
+    Check(HandsFree.Route("এখন কয়টা বাজে?")==VoiceRoute.Clock);
+    Check(HandsFree.Route("Open calculator.")==VoiceRoute.Review);
+    Check(HandsFree.Route("PDF gula shajao")==VoiceRoute.Review);
+    Check(HandsFree.Route("How do plants grow?")==VoiceRoute.Reply);
+    Check(HandsFree.CheckIn("Can you hear me?",new())=="Yes, I heard you.");
+});
+Test("Voice app grant and scoped navigation", () =>
+{
+    var id=Guid.NewGuid();
+    var access=new Access(true,false,HandsFree:id,VoiceApps:id);
+    var launch=Plan.Create(Source.Voice,new AppStep("notepad"));
+    Registry.Require(launch,access);
+    Reject(()=>Registry.Require(launch,access with { VoiceApps=Guid.NewGuid() }));
+    Reject(()=>Registry.Require(launch,access with { Private=true }));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new AppStep("cmd")),access));
+    Check(HandsFree.Route("Open Notepad",true)==VoiceRoute.Launch);
+    Check(HandsFree.Route("Calculator kholo",true)==VoiceRoute.Launch);
+    Check(HandsFree.Route("Don't open calculator",true)==VoiceRoute.Reply);
+    Check(HandsFree.Route("Open Notepad")==VoiceRoute.Review);
+    Check(HandsFree.Route("Show me voice settings")==VoiceRoute.Guide);
+    Check(HandsFree.Route("Show me voice settings. Show me voice settings.")==VoiceRoute.Guide);
+    Check(HandsFree.Route("Show me voice settings. Open Calculator.",true)==VoiceRoute.Reply);
+    Check(HandsFree.Route("Open Calculator. Open Calculator.",true)!=VoiceRoute.Launch);
+    Check(HandsFree.SpokenSummary("It costs 1.50 today. Other details.")=="It costs 1.50 today.");
+    Check(HandsFree.SpokenSummary("এটা ঠিক। আরও আছে।")=="এটা ঠিক।");
+    Check(Guide.Find("Where is the speed control?")?.Control=="VoiceSpeed");
+    Check(Guide.Find("Show me approvals")==null && Guide.Find("Speed")==null);
+    var conversation=new Conversation();
+    Check(conversation.Prompt("What is the capital of France?",new(),new(),true).Contains("Use English."));
+    Check(conversation.Prompt("Tumi kemon acho?",new(),new()).Contains("Latin letters"));
+    Check(conversation.Prompt("কেমন আছো?",new(),new()).Contains("Bengali script"));
+});
+Test("30 multilingual aliases", () =>
 {
     foreach (var a in Router.Aliases)
         foreach (string phrase in new[] { a.English, a.Bengali, a.Banglish })
             if (Router.Parse(phrase).Intent != a.Intent) throw new Exception(phrase);
+});
+Test("Search apps by name and approve websites separately", () =>
+{
+    foreach(string phrase in new[]{"Open Chrome browser.","open Google Chrome!","Chrome kholo","Launch Chrome","please open the Chrome browser"})
+        Check(Destination.Parse(phrase) is { Web:false } d && Destination.Rank(d.Name,"Google Chrome")>=3);
+    Check(Destination.Rank("word","Microsoft Word")>=3 && Destination.Rank("vs code","Visual Studio Code")>=3);
+    Check(Destination.Rank("studio","Visual Studio Code")==1);
+    Check(Destination.Rank("studio","Uninstall Studio")==0);
+    Check(Destination.Requests("Hey Darling, could you open the Crome browser, then open calculator?") is
+        [{Name:"crome",Web:false},{Name:"calculator",Web:false}]);
+    Check(Destination.Requests("Open Paint and open my new editor") is [{Name:"paint"},{Name:"my new editor"}]);
+    Check(Destination.Requests("Open paint then don't open calculator").Length==0);
+    Check(Destination.Requests("Open Paint then go to example.com").Length==0);
+    Check(Destination.Parse("Open GitHub app") is {Name:"github",Web:false});
+    Check(Destination.Rank("টেস্ট","টেস্ট")>=3);
+    Check(Destination.Rank("O'Brien Studio","O'Brien Studio")>=3);
+    Check(HandsFree.CommandText("open app hey darling",true)=="");
+    Check(HandsFree.CommandText("Hey, Darling. Type Hello!")=="Type Hello!");
+    Check(Destination.Parse("Open Spotify") is {Name:"spotify",Web:false});
+    Check(Destination.Parse("Go to example dot com") is {Name:"example.com",Web:true});
+    Check(Destination.Parse("Go to YouTube") is {Name:"youtube.com",Web:true});
+    foreach(var command in new[]{"Don't open Chrome","Open Chrome na","How do I open Chrome?","Open cmd.exe /c echo bad",
+        "go to file:///a","go to 127.0.0.1","open https://bad.com/?send=hello","visit http://example.com","go to test@example.com"})
+        Check(Destination.Parse(command)==null);
+    var id=Guid.NewGuid();
+    var scope=new Access(true,false,HandsFree:id,VoiceApps:id);
+    var launch=Plan.Create(Source.Voice,new RegisteredAppStep("chrome"));
+    Registry.Require(launch,scope);
+    Reject(()=>Registry.Require(launch,scope with {VoiceApps=null}));
+    Reject(()=>Registry.Require(Plan.Create(Source.Model,new RegisteredAppStep("chrome")),scope));
+    var web=Plan.Create(Source.Voice,new WebsiteStep("example.com"));
+    Reject(()=>Registry.Require(web,scope));
+    Registry.Require(web,scope with {Domain="example.com"});
+    Reject(()=>Registry.Require(web,scope with {Domain="foo.example.com"}));
+});
+Test("Shared app and tab grants stay separate and require exact review", () =>
+{
+    var id=Guid.NewGuid();
+    var scope=new Access(true,false,HandsFree:Guid.NewGuid(),Live:id,Keys:true);
+    var move=Plan.Create(Source.Voice,new NavigateStep(id,"down",true));
+    Registry.Require(move,scope);
+    Reject(()=>Registry.Require(move,scope with {Keys=false}));
+    Reject(()=>Registry.Require(move,scope with {Live=Guid.NewGuid()}));
+    var click=Plan.Create(Source.Typed,new NavigateStep(id,"Library"));
+    Reject(()=>Registry.Require(click,scope));
+    Registry.Require(click,scope with {ApprovedInsert=click});
+    Reject(()=>Registry.Require(click with {Id=Guid.NewGuid()},scope with {ApprovedInsert=click}));
+    var voice=Plan.Create(Source.Voice,new NavigateStep(id,"Library"));
+    Reject(()=>Registry.Require(voice,scope with {ApprovedInsert=voice}));
+    var tab=Plan.Create(Source.Voice,new TabStep(id,new(DesktopIntent.Type,"draft")));
+    Reject(()=>Registry.Require(tab,scope));
+    Registry.Require(tab,scope with {Tab=id});
+    Reject(()=>Registry.Require(tab,scope with {Tab=id,Private=true}));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new TabStep(id,new(DesktopIntent.Click,"Delete"))),scope with {Tab=id}));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new AppListStep()),scope));
+});
+Test("Live controls require scoped access and a distinct typing approval",()=>
+{
+    var id=Guid.NewGuid();
+    var access=new Access(true,false,Live:id,Keys:true,HandsFree:Guid.NewGuid());
+    Check(DesktopRequest.Parse("Click Library.")==new DesktopRequest(DesktopIntent.Click,"library"));
+    Check(DesktopRequest.Parse("Point to Home")?.Intent==DesktopIntent.Point);
+    Check(DesktopRequest.Parse("Scroll down.")?.Intent==DesktopIntent.Scroll);
+    Check(DesktopRequest.Parse("Click send")?.Intent==DesktopIntent.Unsupported);
+    Check(DesktopRequest.Parse("Click seven.")==new DesktopRequest(DesktopIntent.Click,"7"));
+    Check(DesktopRequest.Parse("Type Hello there!")?.Value=="Hello there!");
+    Check(DesktopRequest.Parse("Click Delete.")?.Intent==DesktopIntent.Unsupported);
+    Check(DesktopRequest.Parse("Show me the plus button")?.Intent==DesktopIntent.Point);
+    Check(DesktopRequest.Parse("what's on my screen?")?.Intent==DesktopIntent.Read);
+    var click=Plan.Create(Source.Voice,new ClickStep(id,"7"));
+    Registry.Require(click,access);
+    Reject(()=>Registry.Require(click,access with {Live=Guid.NewGuid()}));
+    Reject(()=>Registry.Require(click,access with {Keys=false}));
+    Reject(()=>Registry.Require(click,access with {Private=true}));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new ClickStep(id,"Send")),access));
+    var write=Plan.Create(Source.Typed,new InsertStep(id,"Hello"));
+    Reject(()=>Registry.Require(write,access));
+    Registry.Require(write,access with {ApprovedInsert=write});
+    Reject(()=>Registry.Require(write with {Id=Guid.NewGuid()},access with {ApprovedInsert=write}));
+    Reject(()=>Registry.Require(Plan.Create(Source.Voice,new InsertStep(id,"Hello")),access with {ApprovedInsert=write}));
 });
 Test("Bengali digits and original text", () =>
 {

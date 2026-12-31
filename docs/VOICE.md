@@ -2,6 +2,10 @@
 
 Open Voice to preview unsaved settings. Choose English, বাংলা or Banglish for the sample. **Test Darling's Voice** uses the draft controls, whereas **Read last reply** uses your saved personality. Use Save voice and Save personality independently. To exit Silent mode, save another personality. Auto-read is opt-in for supported local commands, greetings and microphone status replies. The Chat page has an independent switch for reading generated replies during this session. See [Talk and local chat](LOCAL-AI.md) for input and conversation. It excludes reminders' contents, file reviews, imported lists, document excerpts and errors. Mute interrupts the current utterance. Focus pauses speech and Stop closes the whole action gate. Select Text only or Silent to stay quiet.
 
+**Quick chat** uses Qwen3 0.6B when available for short English and Latin-script Auto voice turns. It preserves your saved speech engine. Choose **Darling** or **Velvet** in Voice and save to hear neural English. Disable synthetic whisper for the neural voice. Talk submits after a pause.
+
+**Hands-free** on Today speaks the greeting and follow-ups automatically during the granted session. Wait for “Mic on” before saying “Hey Darling, open Paint” with app launches enabled. You can also pause after “Hey Darling” and wait for the greeting. The microphone closes during playback. Use Mute to interrupt and end the session. Lightweight is faster than the neural voice on the test PC. See [setup and commands](LOCAL-AI.md).
+
 ## What you hear
 
 - **Darling** and **Velvet** use two original mixes of generic female Kokoro styles. The Heart/Sarah ratios are 72/28 and 29/71. No recordings, voice imitation, speaker identification or training. The desired adult sound, warmth and emotional quality require listening tests.

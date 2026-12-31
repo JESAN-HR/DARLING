@@ -13,6 +13,12 @@ internal static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args is ["--native-fixture"])
+        {
+            try { TabBridge.Host().GetAwaiter().GetResult(); } catch(EndOfStreamException) {}
+            return 0;
+        }
+        if(args.Contains("--tab")) TabTests().GetAwaiter().GetResult();
         var root = Directory.CreateTempSubdirectory("DarlingTests-");
         var paths = new DataPaths(root.FullName);
         try
@@ -67,6 +73,33 @@ internal static partial class Program
                 Check(store.Reminders().Length==0 && store.Preferences==new Settings() && store.History().Length==0,"clear records");
             }
             if(args.Contains("--worker")) RunWorker(paths).GetAwaiter().GetResult();
+            if(args.Contains("--wake")) TestKeyword();
+            if(args.Contains("--appsearch"))
+            {
+                var q=new WorkQueue();
+                var models=new LocalInference(Path.GetFullPath("artifacts/Darling"));
+                var sample=LocalSpeech.CommandFixture("Open Chrome browser.");
+                var heard=q.Submit(Guid.NewGuid(),"mic.once",t=>models.Transcribe(sample,"Auto",t)).Result;
+                Console.WriteLine("Speech search · "+heard.Message);
+                var item=Destination.Parse(heard.Message);
+                Check(item is { Web:false } && HandsFree.Route(heard.Message,true)==VoiceRoute.Destination,"spoken request reaches app search");
+                var answer=q.Submit(Guid.NewGuid(),"app.registered",t=>AppSearch.FindAsync(item!.Name,t,true)).Result;
+                Console.WriteLine("Search · "+answer.Message);
+                Check(answer.State==Outcome.Verified && answer.Message=="Google Chrome","Chrome resolved without opening a user profile");
+                var listed=q.Submit(Guid.NewGuid(),"app.list",t=>AppSearch.FindAsync("",t,true)).Result;
+                Console.WriteLine($"Windows registered names · {listed.Message.Split('\n').Length}");
+                Check(listed.State==Outcome.Verified && listed.Message.Split('\n').Contains("Google Chrome"),"fresh Windows app list");
+                var paint=q.Submit(Guid.NewGuid(),"app.registered",t=>AppSearch.FindAsync("Paint",t,true)).Result;
+                Console.WriteLine("Other app · "+paint.Message);
+                Check(paint.State==Outcome.Verified && paint.Message=="Paint","non-aliased Paint lookup");
+                if(args.Contains("--calculator"))
+                {
+                    var calc=q.Submit(Guid.NewGuid(),"app.registered",t=>AppSearch.FindAsync("calculator",t)).Result;
+                    Console.WriteLine(calc.Message);
+                    for(int i=0;i<30 && Launcher.WindowsFor("calculator").Count==0;i++) Thread.Sleep(200);
+                    Check(calc.Message.Contains("Calculator") && Launcher.WindowsFor("calculator").Count>0,"registered app handoff to Windows Calculator");
+                }
+            }
             if(args.Contains("--models")) ModelTests(args).GetAwaiter().GetResult();
             if (args.Contains("--speech"))
             {

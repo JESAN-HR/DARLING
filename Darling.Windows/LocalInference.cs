@@ -18,6 +18,7 @@ public sealed class LocalInference
     private string Hearing => Path.Combine(root,"Hearing");
     public LocalInference() : this(AppContext.BaseDirectory) { }
     internal LocalInference(string folder) => root=folder;
+    public LocalInference FastPack() => new(Path.Combine(root,"Quick"));
     public bool HasChat => Present(Chat,"llama-completion.exe","qwen.gguf");
     public bool Light => HasChat && new FileInfo(Path.Combine(Chat,"qwen.gguf")).Length==1107409472;
     public bool HasHearing => Present(Hearing,"whisper-cli.exe","speech.bin");
@@ -55,13 +56,13 @@ public sealed class LocalInference
             throw new InvalidDataException();
     }
 
-    public Task<Report> Answer(string prompt, WorkQueue.Ticket ticket, Action<string>? progress=null) =>
-        Run(prompt, null, "auto", ticket, progress);
+    public Task<Report> Answer(string prompt, WorkQueue.Ticket ticket, Action<string>? progress=null,bool brief=false) =>
+        Run(prompt, null, "auto", ticket, progress,brief);
 
     public Task<Report> Transcribe(byte[] wave, string language, WorkQueue.Ticket ticket) =>
         Run(null, wave, language switch { "English"=>"en", "বাংলা"=>"bn", _=>"auto" }, ticket, null);
 
-    private async Task<Report> Run(string? prompt, byte[]? wave, string language, WorkQueue.Ticket ticket, Action<string>? progress)
+    private async Task<Report> Run(string? prompt, byte[]? wave, string language, WorkQueue.Ticket ticket, Action<string>? progress,bool brief=false)
     {
         bool chat=prompt!=null;
         string folder=chat?Chat:Hearing;
@@ -90,10 +91,11 @@ public sealed class LocalInference
         info.Environment["OMP_NUM_THREADS"]="3";
         string name="darling-"+Guid.NewGuid().ToString("N");
         string[] args=chat ?
-            ["-m",model,"--offline","-ngl","0","-t","3","-tb","3","-c","2048","-n","144","--temp","0.6",
+            ["-m",model,"--offline","-ngl","0","-t","3","-tb","3","-c","2048","-n",brief?"48":"144","--temp","0.25",
              "--top-p","0.8","--top-k","20","--no-warmup","--no-display-prompt","--no-escape","--no-conversation",
              "--simple-io","--color","off","-f",@"\\.\pipe\"+name] :
-            ["-m",model,"-ng","-t","3","-bs","1","-l",language,"-otxt","-of","-","-np","-nt","-f","-"];
+            ["-m",model,"-ng","-t","3","-bs","1","-bo","1","-nf","-ac",Math.Clamp(wave!.Length/640+100,256,800).ToString(),
+             "-l",language,"-otxt","-of","-","-np","-nt","-f","-"];
         foreach(var arg in args) info.ArgumentList.Add(arg);
         bool started=false;
         void End()

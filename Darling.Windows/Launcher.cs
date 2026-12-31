@@ -10,6 +10,9 @@ public sealed class Launcher
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc callback, nint parameter);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out int pid);
+    [DllImport("user32.dll")] private static extern bool IsIconic(nint hwnd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(nint hwnd,int command);
     private delegate bool EnumProc(nint window, nint data);
 
     internal static HashSet<nint> WindowsFor(string id)
@@ -73,8 +76,17 @@ public sealed class Launcher
             if (!Directory.Exists(folder) || folder.Contains('"') || folder.Contains(',')) throw new InvalidDataException();
             start.ArgumentList.Add(folder);
         }
-        else if (WindowsFor(step.Target).Count > 0)
-            return new(Outcome.Verified, $"{step.Target} already has a visible window.");
+        else if (WindowsFor(step.Target).FirstOrDefault() is var existing && existing!=0)
+        {
+            if(IsIconic(existing)) ticket.Dispatch(()=>ShowWindowAsync(existing,9));
+            await Task.Delay(120,ticket.Token);
+            if(WindowsFor(step.Target).Contains(existing) && !IsIconic(existing))
+            {
+                ticket.Dispatch(()=>SetForegroundWindow(existing));
+                return new(Outcome.Verified,$"{step.Target} is open.");
+            }
+            return new(Outcome.Uncertain,"Couldn't restore the window. Check the taskbar.");
+        }
         using var process = ticket.Dispatch(() => Process.Start(start));
         try
         {

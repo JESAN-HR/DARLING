@@ -61,6 +61,7 @@ public sealed class Assistant(IState state, TimeProvider clock, string user,
         {
             Intent.Time => new ClockStep(),
             Intent.Calculator => new AppStep("calculator"),
+            Intent.Notepad => new AppStep("notepad"),
             Intent.Short => new ShortStep(),
             Intent.Reminder when command.Text.Length > 0 => new ReminderStep(command.Minutes, command.Text),
             _ => null
