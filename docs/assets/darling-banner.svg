@@ -1,7 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 500" width="1600" height="500" role="img" aria-labelledby="title desc">
   <title id="title">DARLING — The Mind Behind Your Screen</title>
-  <desc id="desc">A rose-red and blush-pink sphere of fine luminous threads, encircled by light trails and stars. Silver lettering floats to its left.</desc>
+  <desc id="desc">DARLING’s ribbon heart glows inside a sphere of rose glass and orbiting stars. Silver lettering floats to its left.</desc>
   <defs>
+    <linearGradient id="ribbonA" x1=".18" y1="0" x2=".4" y2="1">
+      <stop stop-color="#FFF9EC"/><stop offset=".19" stop-color="#FF9B9D"/><stop offset=".46" stop-color="#FF3559"/><stop offset=".76" stop-color="#E40042"/><stop offset="1" stop-color="#FF94B5"/>
+    </linearGradient>
+    <linearGradient id="ribbonB" x1=".2" y1=".9" x2=".84" y2=".06">
+      <stop stop-color="#FF326C"/><stop offset=".33" stop-color="#FF6688"/><stop offset=".61" stop-color="#FFE6D8"/><stop offset=".75" stop-color="#FFF9EA"/><stop offset="1" stop-color="#FF735D"/>
+    </linearGradient>
+    <g id="heart" transform="scale(2.93) translate(-64 -66)">
+      <path fill="url(#ribbonA)" d="M63 101 C53 90 23 72 23 51 C23 29 48 24 63 42 L76 59 C82 67 89 69 96 66 C86 79 74 70 67 62 L54 47 C43 36 32 44 36 57 C40 70 59 84 69 91 Z"/>
+      <path fill="url(#ribbonB)" d="M63 101 C59 96 55 92 50 88 C65 84 87 67 91 54 C95 41 82 37 74 46 C66 55 60 71 46 72 C40 72 37 68 34 64 C50 71 54 51 66 39 C81 23 105 32 105 51 C105 70 81 90 63 101 Z"/>
+    </g>
     <linearGradient id="phase" x1=".05" y1="0" x2=".94" y2="1">
       <stop stop-color="#FFAE84"/><stop offset=".28" stop-color="#FF4F57"/><stop offset=".56" stop-color="#FF2E75"/><stop offset=".81" stop-color="#FFABC2"/><stop offset="1" stop-color="#FFFBF8"/>
     </linearGradient>
@@ -90,7 +100,7 @@
       <circle r="161" fill="url(#limb)" opacity=".77"/>
       <circle cx="-101" cy="30" r="130" fill="url(#blush)"/>
       <circle cx="103" cy="-58" r="161" fill="url(#corona)"/>
-      <g fill="none" stroke="url(#silk)">
+      <g fill="none" stroke="url(#silk)" opacity=".34">
         <g stroke-width="1" opacity=".32"><use xlink:href="#filament" transform="rotate(0)"/><use xlink:href="#filament" transform="rotate(8)"/><use xlink:href="#filament" transform="rotate(16)"/><use xlink:href="#filament" transform="rotate(24)"/><use xlink:href="#filament" transform="rotate(32)"/><use xlink:href="#filament" transform="rotate(40)"/><use xlink:href="#filament" transform="rotate(48)"/><use xlink:href="#filament" transform="rotate(56)"/><use xlink:href="#filament" transform="rotate(64)"/><use xlink:href="#filament" transform="rotate(72)"/><use xlink:href="#filament" transform="rotate(80)"/><use xlink:href="#filament" transform="rotate(88)"/><use xlink:href="#filament" transform="rotate(96)"/><use xlink:href="#filament" transform="rotate(104)"/><use xlink:href="#filament" transform="rotate(112)"/><use xlink:href="#filament" transform="rotate(120)"/><use xlink:href="#filament" transform="rotate(128)"/><use xlink:href="#filament" transform="rotate(136)"/><use xlink:href="#filament" transform="rotate(144)"/><use xlink:href="#filament" transform="rotate(152)"/><use xlink:href="#filament" transform="rotate(160)"/><use xlink:href="#filament" transform="rotate(168)"/><use xlink:href="#filament" transform="rotate(176)"/></g>
         <g stroke-width="1.15" opacity=".61"><use xlink:href="#lace" transform="rotate(-26.0)"/><use xlink:href="#lace" transform="rotate(-23.4)"/><use xlink:href="#lace" transform="rotate(-20.8)"/><use xlink:href="#lace" transform="rotate(-18.2)"/><use xlink:href="#lace" transform="rotate(-15.6)"/><use xlink:href="#lace" transform="rotate(-13.0)"/><use xlink:href="#lace" transform="rotate(-10.4)"/><use xlink:href="#lace" transform="rotate(-7.8)"/><use xlink:href="#lace" transform="rotate(-5.2)"/><use xlink:href="#lace" transform="rotate(-2.6)"/><use xlink:href="#lace" transform="rotate(0.0)"/><use xlink:href="#lace" transform="rotate(2.6)"/><use xlink:href="#lace" transform="rotate(5.2)"/><use xlink:href="#lace" transform="rotate(7.8)"/><use xlink:href="#lace" transform="rotate(10.4)"/><use xlink:href="#lace" transform="rotate(13.0)"/></g>
         <g stroke-width="1.05" opacity=".63" transform="scale(1 -1) rotate(50)"><use xlink:href="#lace" transform="rotate(-12.0)"/><use xlink:href="#lace" transform="rotate(-10.0)"/><use xlink:href="#lace" transform="rotate(-8.0)"/><use xlink:href="#lace" transform="rotate(-6.0)"/><use xlink:href="#lace" transform="rotate(-4.0)"/><use xlink:href="#lace" transform="rotate(-2.0)"/><use xlink:href="#lace" transform="rotate(0.0)"/><use xlink:href="#lace" transform="rotate(2.0)"/><use xlink:href="#lace" transform="rotate(4.0)"/><use xlink:href="#lace" transform="rotate(6.0)"/><use xlink:href="#lace" transform="rotate(8.0)"/><use xlink:href="#lace" transform="rotate(10.0)"/><use xlink:href="#lace" transform="rotate(12.0)"/><use xlink:href="#lace" transform="rotate(14.0)"/></g>
@@ -99,11 +109,9 @@
           <ellipse rx="125" ry="152" stroke-width="1" opacity=".33"/>
         </g>
       </g>
-      <circle r="87" fill="url(#blush)"/>
-      <circle r="43" fill="url(#corona)"/>
-      <path d="M-160 38Q-37 8 160-40" fill="none" stroke="#FFB3C4" stroke-width="5" filter="url(#bloom)"/>
-      <use xlink:href="#spark" transform="scale(2.6)" color="#FFF4F0"/>
-      <path d="M-159 33L0-2L160-33L0 2Z" fill="#FFF" opacity=".83"/>
+      <circle r="150" fill="#15050C" opacity=".46"/>
+      <use xlink:href="#heart" filter="url(#bloom)" opacity=".5"/>
+      <use xlink:href="#heart"/>
     </g>
     <circle r="161" stroke="url(#silk)" stroke-width="2.5" fill="none"/>
     <g fill="none" transform="rotate(-20)">
@@ -113,7 +121,7 @@
     </g>
     <path d="M-281 0A281 107 0 0 0 281 0" transform="rotate(23)" fill="none" stroke="url(#phase)" stroke-width="1.3" opacity=".72"/>
     <use xlink:href="#nova" transform="translate(-128 121) scale(1.28)"/>
-    <use xlink:href="#nova" transform="translate(117 -110) scale(.8)"/>
+    <use xlink:href="#nova" transform="translate(110 -113) scale(1.8)"/>
     <use xlink:href="#nova" transform="translate(302 -110) scale(.74)"/>
     <use xlink:href="#nova" transform="translate(-231 -58) scale(.53)"/>
     <circle cx="-186" cy="-110" r="4" fill="#FFAE84"/><circle cx="186" cy="110" r="4" fill="#FFABC2"/>
