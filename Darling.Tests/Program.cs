@@ -113,6 +113,27 @@ Test("30 multilingual aliases", () =>
         foreach (string phrase in new[] { a.English, a.Bengali, a.Banglish })
             if (Router.Parse(phrase).Intent != a.Intent) throw new Exception(phrase);
 });
+Test("Conversational launches, echoed names and scoped Chrome navigation", () =>
+{
+    const string transcript="I want you to open Brave browser, Brave browser.";
+    Check(HandsFree.Route(transcript,true)==VoiceRoute.Destination);
+    Check(Destination.Requests(transcript) is [{Name:"brave",Web:false}]);
+    Check(Destination.Requests("Hey Darling, I'd like you to launch Lunar Editor, Lunar Editor.") is [{Name:"lunar editor"}]);
+    Check(Destination.Requests("I don't want you to open Brave browser, Brave browser.").Length==0);
+    Check(Destination.Requests("I want you to open Brave browser, Chrome browser.").Length==0);
+    Check(Destination.Requests("Hey Darling, open Chrome and go to YouTube.") is [{Name:"chrome"},{Name:"youtube.com",Web:true}]);
+    Check(Destination.Requests("Navigate to github.com.") is [{Name:"github.com",Web:true}]);
+    Check(Destination.Requests("Open Chrome and go to example.com/send").Length==0);
+    Check(Destination.ChromeHosts("YouTube.com, github.com") is ["youtube.com","github.com"]);
+    Reject(()=>Destination.ChromeHosts("*.example.com"));
+    var grant=Guid.NewGuid();
+    var policy=new Access(true,false,HandsFree:grant,VoiceApps:grant,Domain:"youtube.com",ChromeSession:grant);
+    var nav=Plan.Create(Source.Voice,new WebsiteStep("youtube.com",true));
+    Registry.Require(nav,policy);
+    Reject(()=>Registry.Require(nav,policy with {ChromeSession=null}));
+    Reject(()=>Registry.Require(nav,policy with {Domain="github.com"}));
+    Reject(()=>Registry.Require(nav,policy with {VoiceApps=null}));
+});
 Test("Search apps by name and approve websites separately", () =>
 {
     foreach(string phrase in new[]{"Open Chrome browser.","open Google Chrome!","Chrome kholo","Launch Chrome","please open the Chrome browser"})

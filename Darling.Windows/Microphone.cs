@@ -94,11 +94,27 @@ public static class Microphone
         public void Dispose(){Array.Clear(ring);Array.Clear(pcm);}
     }
 
-    public static byte[]? WaitForWake(WakeSpotter detector, CancellationToken token)
+    public static byte[]? WaitForWake(WakeSpotter detector,CancellationToken token)=>WaitForWake(detector,token,null);
+    internal sealed class InputMeter
+    {
+        public int Frames,Peak;
+        public void Read(ReadOnlySpan<short> data)
+        {
+            Frames++;
+            long sum=0;
+            foreach(short sample in data) sum+=(long)sample*sample;
+            Peak=Math.Max(Peak,(int)Math.Sqrt(sum/data.Length));
+        }
+    }
+    internal static byte[]? WaitForWake(WakeSpotter detector, CancellationToken token,InputMeter? meter)
     {
         detector.Reset();
         using var buffer=new WakeBuffer(detector);
-        Pump(token,()=>false,buffer.Feed);
+        Pump(token,()=>false,(frame,count)=>
+        {
+            meter?.Read(MemoryMarshal.Cast<byte,short>(frame.AsSpan(0,count)));
+            return buffer.Feed(frame,count);
+        });
         token.ThrowIfCancellationRequested();
         return buffer.Finish();
     }

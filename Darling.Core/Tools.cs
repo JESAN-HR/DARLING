@@ -29,7 +29,7 @@ public record Study(bool Calculator, bool Notepad);
 public record Access(bool Emergency, bool Private, string? StudyFolder = null,
     Study? Routine = null, string? Demo = null,string? Search = null,string? Window = null,
     Guid? Microphone = null, Guid? HandsFree = null, Guid? VoiceApps = null,
-    Guid? Live = null, bool Keys = false, Plan? ApprovedInsert = null,string? Domain=null,Guid? Tab=null);
+    Guid? Live = null, bool Keys = false, Plan? ApprovedInsert = null,string? Domain=null,Guid? Tab=null,Guid? ChromeSession=null);
 
 public static class Registry
 {
@@ -83,7 +83,8 @@ public static class Registry
                 ClockStep => !routine,
                 AppListStep a => plan.Origin==Source.Typed && !access.Private && access.Emergency && a.Target=="local",
                 RegisteredAppStep a => !routine && !access.Private && a.Name==a.Target && Destination.AppAllowed(a.Name),
-                WebsiteStep h => !routine && !access.Private && h.Target==h.Host && h.Host==access.Domain && Destination.HostAllowed(h.Host),
+                WebsiteStep h => !routine && !access.Private && h.Target==h.Host && h.Host==access.Domain && Destination.HostAllowed(h.Host) &&
+                    (!h.Chrome || plan.Origin==Source.Voice && access.ChromeSession==access.HandsFree && access.VoiceApps==access.HandsFree),
                 ViewStep v => !routine && !access.Private && v.Session!=Guid.Empty &&
                     access.Live==v.Session && v.Target==v.Session.ToString(),
                 TabStep b => !routine && !access.Private && b.Session!=Guid.Empty && b.Session==access.Tab &&

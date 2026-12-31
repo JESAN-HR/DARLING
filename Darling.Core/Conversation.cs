@@ -41,7 +41,7 @@ public sealed class Conversation
         };
         string name = persona.Mode is Personality.Professional or Personality.Silent ||
             string.IsNullOrWhiteSpace(persona.Nickname) ? "" : $" Address the user as {persona.Nickname}.";
-        string size = spoken || prefs.ShortReplies ? "One short spoken sentence." : "At most three short sentences.";
+        string size = spoken ? "One natural sentence under ten words." : prefs.ShortReplies ? "One short spoken sentence." : "At most three short sentences.";
         var prompt = new StringBuilder("<|im_start|>system\nYou are Darling. ")
             .Append(tone).Append(name).Append(' ').Append(language).Append(' ').Append(size)
             .Append(spoken ? " Chat only. Never claim actions." : " Chat only. No tools, screen or internet. Never claim to perform actions.")

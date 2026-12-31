@@ -246,6 +246,9 @@
          <Border CornerRadius="14" Padding="14,9" Background="#292C86BE" BorderBrush="{StaticResource Rim}" BorderThickness="1" Margin="0,1,0,8">
           <StackPanel>
            <Button x:Name="StartApps" Content="Start hands-free + allow app launches" Click="StartWithApps" HorizontalAlignment="Left" ToolTip="Anyone nearby can wake DARLING and launch installed apps for up to 30 minutes. Mute ends access."/>
+           <Button x:Name="StartChrome" Content="Start voice + apps + listed Chrome sites" Click="StartWithChrome" HorizontalAlignment="Left" ToolTip="Anyone nearby can open apps and these HTTPS homepages for up to 30 minutes. Sites may use your active accounts."/>
+           <TextBlock Text="Chrome sites allowed without prompts · edit before starting" FontSize="12" Foreground="#D4E8FF" TextWrapping="Wrap"/>
+           <TextBox x:Name="ChromeSites" Text="google.com, youtube.com, github.com, wikipedia.org" MaxLength="480" TextWrapping="Wrap" AutomationProperties.Name="Chrome homepages allowed for the Chrome voice session"/>
            <CheckBox x:Name="HandsSwitch" Content="Hands-free · Hey Darling" Click="ToggleHandsFree" ToolTip="Allow the default microphone while waiting for Hey Darling and during follow-ups."/>
            <TextBlock x:Name="HandsInfo" Text="Mic stays on in the tray for up to 30 minutes. Replies play aloud. Mute ends the session." TextWrapping="Wrap" FontSize="13" Foreground="#D4E8FF" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
            <CheckBox x:Name="VoiceApps" Checked="AppConsentChanged" Unchecked="AppConsentChanged" Content="Allow voice to open apps · anyone nearby" FontSize="13" Margin="0,7,0,0" ToolTip="Use during hands-free or for the next Talk request. Anyone nearby could open apps. Ends after the voice session."/>

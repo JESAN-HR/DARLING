@@ -13,6 +13,7 @@ internal static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args is ["--mic-check"] or ["--mic-compare"]) return MicCheck(args[0]=="--mic-compare").GetAwaiter().GetResult();
         if(args is ["--native-fixture"])
         {
             try { TabBridge.Host().GetAwaiter().GetResult(); } catch(EndOfStreamException) {}
@@ -89,6 +90,13 @@ internal static partial class Program
                 var listed=q.Submit(Guid.NewGuid(),"app.list",t=>AppSearch.FindAsync("",t,true)).Result;
                 Console.WriteLine($"Windows registered names · {listed.Message.Split('\n').Length}");
                 Check(listed.State==Outcome.Verified && listed.Message.Split('\n').Contains("Google Chrome"),"fresh Windows app list");
+                if(args.Contains("--brave"))
+                {
+                    var brave=Destination.Requests("I want you to open Brave browser, Brave browser.").Single();
+                    var found=q.Submit(Guid.NewGuid(),"app.registered",t=>AppSearch.FindAsync(brave.Name,t,true)).Result;
+                    Console.WriteLine($"Screenshot route · {found.Message}");
+                    Check(found.State==Outcome.Verified && found.Message.Contains("Brave"),"actual Windows Brave match");
+                }
                 var paint=q.Submit(Guid.NewGuid(),"app.registered",t=>AppSearch.FindAsync("Paint",t,true)).Result;
                 Console.WriteLine("Other app · "+paint.Message);
                 Check(paint.State==Outcome.Verified && paint.Message=="Paint","non-aliased Paint lookup");

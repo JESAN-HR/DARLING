@@ -174,7 +174,7 @@ public partial class Panel
                 Registry.Require(plan,new(Available,privateSession,HandsFree:session));
                 if (profile.Engine==Engine.Zira)
                     return Task.FromResult(speech.Read(text,profile,ticket,cancel.Token));
-                return voiceWorker.Run(new(profile,text),ticket,cancel.Token,s=>Post(()=>VoiceName.Text=s),audio.Play);
+                return voiceWorker.Run(new(profile,text),ticket,cancel.Token,s=>Post(()=>VoiceName.Text=s),audio.Play,reuse:session!=null && hands!=null);
             });
             VoiceName.Text=result.Message;
             return result.State==Outcome.Verified;

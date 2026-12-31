@@ -41,23 +41,53 @@ public sealed class VoiceWorker
     public async Task<Report> Speak(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken mute,
         Action<string> status) => await Run(request,ticket,mute,status,Play);
 
+    // Only a drained worker can be reused. Never use a shared listener or a network endpoint.
+    private sealed record Idle(Process Process);
+    private Idle? idle;
+    private static void Close(Process process)
+    {
+        try
+        {
+            if(!process.HasExited)
+            {
+                try { process.StandardInput.Close(); } catch(IOException) {}
+                process.StandardOutput.Close();
+                if(!process.WaitForExit(150)) process.Kill();
+            }
+        }
+        catch(InvalidOperationException) {}
+        catch(System.ComponentModel.Win32Exception) {}
+        finally {process.Dispose();}
+    }
+    public void Release()
+    {
+        if(Interlocked.Exchange(ref idle,null) is {} old) Close(old.Process);
+    }
+    private async Task Expire(Idle entry)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(45));
+        if(ReferenceEquals(Interlocked.CompareExchange(ref idle,null,entry),entry)) Close(entry.Process);
+    }
+
     public async Task<Report> Run(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken mute,
-        Action<string> status, Func<byte[],CancellationToken,Task> sink)
+        Action<string> status, Func<byte[],CancellationToken,Task> sink,bool reuse=false)
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ticket.Token,mute);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
         var ct=timeout.Token;
         var sw=Stopwatch.StartNew();
         if (!Installed) return new(Outcome.Skipped,"Voice pack missing. Choose Zira or text.");
-        using var worker=new Process();
-        worker.StartInfo=new(Executable)
+        reuse=reuse && request.Profile.Engine is Engine.Darling or Engine.Velvet && !request.Profile.Whisper;
+        var prior=reuse ? Interlocked.Exchange(ref idle,null)?.Process : null;
+        if(prior?.HasExited==true) {prior.Dispose();prior=null;}
+        var worker=prior ?? new Process();
+        if(prior==null) worker.StartInfo=new(Executable)
         {
             CreateNoWindow=true,UseShellExecute=false,WorkingDirectory=root,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardInputEncoding=new UTF8Encoding(false)
         };
-        worker.StartInfo.ArgumentList.Add("--3");
-        bool started=false;
+        bool started=prior!=null,parked=false;
         try
         {
             request.Profile.Validate();
@@ -65,13 +95,19 @@ public sealed class VoiceWorker
             if(request.Profile.Engine is Engine.Darling or Engine.Velvet && !request.Profile.Whisper &&
                 parts.Any(p=>!p.Bengali) && Diagnostics.FreeMemory()<3800UL*1048576)
                 return new(Outcome.Skipped,"Low available RAM. Choose Lightweight or text.");
-            Verify(ct);
-            ct.ThrowIfCancellationRequested();
-            started=ticket.Dispatch(worker.Start);
-            if(!started) throw new IOException();
-            _=worker.StandardError.BaseStream.CopyToAsync(Stream.Null,ct);
+            if(!started)
+            {
+                worker.StartInfo.ArgumentList.Add("--3");
+                if(reuse) worker.StartInfo.ArgumentList.Add("--session");
+                Verify(ct);
+                ct.ThrowIfCancellationRequested();
+                started=ticket.Dispatch(worker.Start);
+                if(!started) throw new IOException();
+                _=worker.StandardError.BaseStream.CopyToAsync(Stream.Null);
+            }
+            ticket.Check();
             await worker.StandardInput.WriteLineAsync(JsonSerializer.Serialize(request).AsMemory(),ct);
-            worker.StandardInput.Close();
+            if(!reuse) worker.StandardInput.Close();
             var stream=worker.StandardOutput.BaseStream;
             int total=0;
             long first=0;
@@ -95,19 +131,30 @@ public sealed class VoiceWorker
                 await ticket.Dispatch(()=>sink(data,ct));
                 if(request.Profile.Expression>0) await Task.Delay(50+request.Profile.Expression,ct);
             }
-            await worker.WaitForExitAsync(ct);
-            if(worker.ExitCode!=0 || total==0) throw new InvalidDataException();
+            if(total==0) throw new InvalidDataException();
+            if(!reuse)
+            {
+                await worker.WaitForExitAsync(ct);
+                if(worker.ExitCode!=0) throw new InvalidDataException();
+            }
+            else if(!worker.HasExited && Diagnostics.FreeMemory()>=4200UL*1048576)
+            {
+                ct.ThrowIfCancellationRequested();
+                var entry=new Idle(worker);
+                if(Interlocked.CompareExchange(ref idle,entry,null)==null)
+                {
+                    parked=true;
+                    _=Expire(entry);
+                }
+            }
             return new(Outcome.Verified,$"Speech complete · first audio {first} ms · {total/48000d:F1} s generated");
         }
         catch(OperationCanceledException) { return new(Outcome.Cancelled,"Voice stopped or timed out."); }
         catch(Exception) { return new(Outcome.Failed,"Voice unavailable or incomplete. Check the pack and audio device. Text is still available."); }
         finally
         {
-            if(started && !worker.HasExited)
-            {
-                worker.StandardOutput.Close();
-                if(!worker.WaitForExit(175)) worker.Kill();
-            }
+            if(!started) worker.Dispose();
+            else if(!parked) Close(worker);
         }
     }
 

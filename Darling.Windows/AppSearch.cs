@@ -81,7 +81,14 @@ public static class AppSearch
     {
         if(!Destination.HostAllowed(request.Host)) throw new InvalidDataException();
         var info=new ProcessStartInfo($"https://{request.Host}/"){UseShellExecute=true,Verb="open"};
+        if(request.Chrome)
+        {
+            var chrome=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Google","Chrome","Application","chrome.exe");
+            if(!File.Exists(chrome)) return new(Outcome.Skipped,"Chrome was not found in Program Files.");
+            info=new ProcessStartInfo(chrome){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(chrome)!};
+            info.ArgumentList.Add($"https://{request.Host}/");
+        }
         using var handler=ticket.Dispatch(()=>Process.Start(info));
-        return new(Outcome.Uncertain,$"Sent {request.Host} to your default browser.");
+        return new(Outcome.Uncertain,request.Chrome ? $"Sent {request.Host} to Chrome." : $"Sent {request.Host} to your default browser.");
     }
 }

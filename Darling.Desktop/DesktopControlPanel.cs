@@ -58,6 +58,12 @@ public partial class Panel
 
     private async Task<string> OpenRequests(Destination[] items,Guid? session,Guid? appGrant,CancellationToken token)
     {
+        if(items is [{Name:"chrome",Web:false}, {Web:true} site])
+        {
+            if(session==null || session!=appGrant || !chromeHosts.Contains(site.Name))
+                return $"Add {site.Name} to the Chrome sites on Today and start a Chrome voice session.";
+            items=[site];
+        }
         var replies=new System.Collections.Generic.List<string>();
         foreach(var item in items)
         {
@@ -90,6 +96,21 @@ public partial class Panel
                     (!token.CanBeCanceled || allowLiveLaunch));
             });
             return launch.Message;
+        }
+        var hosts=chromeHosts;
+        if(session!=null && session==appGrant && hands!=null && hosts.Contains(item.Name) && allowLiveLaunch)
+        {
+            var chrome=new WebsiteStep(item.Name,true);
+            var send=Plan.Create(Source.Voice,chrome);
+            var sent=await assistant.Queue.Submit(send.Id,chrome.ToolId,ticket=>
+            {
+                token.ThrowIfCancellationRequested();
+                if(chromeHosts!=hosts || !allowLiveLaunch) throw new OperationCanceledException();
+                Registry.Require(send,new(Available,privateSession,HandsFree:session,VoiceApps:appGrant,
+                    Domain:chrome.Host,ChromeSession:session));
+                return Task.FromResult(AppSearch.Browse(chrome,ticket));
+            });
+            return sent.Message;
         }
         if(domain!=item.Name || Environment.TickCount64>=siteDeadline)
         {
@@ -237,6 +258,7 @@ public partial class Panel
     {
         ReleaseWindow();
         HeardText.Text="";
+        chromeHosts=[];
         appAlias=aliasTarget=null;
         InstalledNames.ItemsSource=null;
         AppNote.Text="";

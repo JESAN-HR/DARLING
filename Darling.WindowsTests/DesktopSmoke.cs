@@ -27,6 +27,13 @@ internal static partial class Program
             try
             {
                 using var store = new LocalStore(paths);
+                if(args.Contains("--chromevoice"))
+                {
+                    store.SaveSettings(new Settings(Language:"English"));
+                    await ChromeTurn(paths,store);
+                    app.Shutdown(0);
+                    return;
+                }
                 if(args.Contains("--handsfree"))
                 {
                     store.SaveSettings(new Settings(Language:args.Contains("--english")?"English":"Auto"));

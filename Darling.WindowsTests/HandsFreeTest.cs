@@ -11,6 +11,35 @@ using Panel = Darling.Desktop.Panel;
 namespace Darling.WindowsTests;
 internal static partial class Program
 {
+    // Opt-in browser integration test. The only website grant is the public example domain.
+    private static async Task ChromeTurn(DataPaths paths,LocalStore store)
+    {
+        string root=Path.GetFullPath("artifacts/Darling");
+        int wakes=0,spoken=0;
+        var audio=new HandsFreeAudio(()=>true,()=>new WakeSpotter(Path.Combine(root,"Wake")),
+            (detector,token)=>
+            {
+                if(++wakes>1) return null;
+                var wave=LocalSpeech.CommandFixture("Hey Darling, open Chrome and go to example dot com.");
+                var input=new byte[wave.Length+48000];
+                wave.AsSpan(44).CopyTo(input.AsSpan(8000));
+                using var buffer=new Microphone.WakeBuffer(detector);
+                for(int i=0;i+1600<=input.Length;i+=1600)
+                    if(buffer.Feed(input.AsSpan(i,1600).ToArray(),1600)) break;
+                return buffer.Finish();
+            },(_,_)=>null,(pcm,token)=>{spoken++;return Task.CompletedTask;});
+        using var panel=new Panel(paths,"fixture",store,new LocalInference(root),new VoiceWorker(Path.Combine(root,"Voice")),audio);
+        panel.Start();
+        await Task.Delay(350);
+        panel.ChromeSites.Text="example.com";
+        panel.StartChrome.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(panel.HandsSwitch.IsChecked==true && panel.VoiceApps.IsChecked==true,"Chrome voice session grant");
+        for(int i=0;i<500 && panel.HandsSwitch.IsChecked==true;i++) await Task.Delay(100);
+        Console.WriteLine(panel.LastReply);
+        Check(panel.LastReply=="Sent example.com to Chrome." && spoken==1 && panel.SiteReview.Visibility!=Visibility.Visible &&
+            panel.HandsSwitch.IsChecked==false,"one-breath request to Chrome without a site confirmation click");
+    }
+
     // Replace only the physical devices. Run the real UI, detector, transcription, router and voice.
     private static async Task HandsFreeTest(DataPaths paths,LocalStore store,bool render,bool calculator,bool combined)
     {

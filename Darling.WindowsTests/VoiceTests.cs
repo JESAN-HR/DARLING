@@ -37,6 +37,18 @@ internal static partial class Program
             Console.WriteLine($"{report.Message} · wall {watch.ElapsedMilliseconds} ms");
             Check(report.State==Outcome.Verified && frames==SpeechText.Phrases(text).Count(),"private PCM pipe and non-silent phrases");
         }
+        try
+        {
+            for(int i=0;i<2;i++)
+            {
+                var reply=await queue.Submit(Guid.NewGuid(),"speech.read",t=>
+                    worker.Run(new(new(),"That sounds like a good idea."),t,CancellationToken.None,
+                        _=>{},(data,ct)=>Task.CompletedTask,reuse:true));
+                Console.WriteLine($"Neural pass {i+1} · {reply.Message}");
+                Check(reply.State==Outcome.Verified,"warm conversation worker");
+            }
+        }
+        finally {worker.Release();}
         await Verify(new(Engine.Lightweight),"আমি আছি।");
         await Verify(new(Whisper:true),"I'm here. আমি আছি।");
         await Verify(new(),"I'm here. Take a breath.");

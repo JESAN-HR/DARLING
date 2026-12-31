@@ -56,18 +56,24 @@ try
         }
         return 0;
     }
-    string? request=Console.ReadLine();
-    if (request==null || request.Length>8192) return 2;
-    var input=JsonSerializer.Deserialize<SpeechRequest>(request) ?? throw new InvalidDataException();
     using var output=new BinaryWriter(Console.OpenStandardOutput());
-    foreach(string phrase in SpeechText.Phrases(input.Text))
+    bool session=args.Contains("--session");
+    do
     {
-        short[] pcm=Render(input with {Text=phrase});
-        output.Write(pcm.Length*2);
-        output.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(pcm.AsSpan()));
+        string? request=Console.ReadLine();
+        if (request==null) return session ? 0 : 2;
+        if (request.Length>8192) return 2;
+        var input=JsonSerializer.Deserialize<SpeechRequest>(request) ?? throw new InvalidDataException();
+        foreach(string phrase in SpeechText.Phrases(input.Text))
+        {
+            short[] pcm=Render(input with {Text=phrase});
+            output.Write(pcm.Length*2);
+            output.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(pcm.AsSpan()));
+            output.Flush();
+        }
+        output.Write(0);
         output.Flush();
-    }
-    output.Write(0);
+    } while(session);
     return 0;
 }
 catch(Exception e)

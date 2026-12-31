@@ -4,7 +4,7 @@ namespace Darling.Core;
 
 public sealed record AppListStep():Step("app.list","local");
 public sealed record RegisteredAppStep(string Name):Step("app.registered",Name);
-public sealed record WebsiteStep(string Host):Step("browser.home",Host);
+public sealed record WebsiteStep(string Host,bool Chrome=false):Step("browser.home",Host);
 public sealed record Destination(string Name,bool Web)
 {
     private static readonly Dictionary<string,string> Sites=new()
@@ -29,10 +29,30 @@ public sealed record Destination(string Name,bool Web)
         !Regex.IsMatch(name,@"\b(uninstall|uninstaller|remove|administrator|install|setup|shutdown|restart|regedit|delete|don't|never|cancel)\b",
             RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
 
+    public static string[] ChromeHosts(string text)
+    {
+        var hosts=text.ToLowerInvariant().Split([' ', ',', '\n','\r','\t'],StringSplitOptions.RemoveEmptyEntries).Distinct().ToArray();
+        if(hosts.Length is <1 or >12 || hosts.Any(host=>!HostAllowed(host))) throw new InvalidDataException();
+        return hosts;
+    }
+
+    private static string Clean(string text)
+    {
+        var key=Router.Normalize(HandsFree.CommandText(text));
+        return Regex.Replace(key,@"^(?:(?:can|could|would|will) you |i (?:want|need|would like) you to |i['’]d like you to |please,? |darling,? ){1,3}","");
+    }
+
     public static Destination[] Requests(string input)
     {
         if(input.Length>270) return [];
-        var text=HandsFree.CommandText(input);
+        var text=Clean(input);
+        var chrome=Regex.Match(text,@"^(?:open|launch|start) (?:the )?(?:google )?c[h]?rome(?: browser)?[,.:]?\s+(?:(?:and |then |and then )?(?:go to|visit|navigate to|open) )(.+)$");
+        if(chrome.Success)
+        {
+            var site=Parse("go to "+chrome.Groups[1].Value);
+            if(site is {Web:true}) return [new("chrome",false),site];
+            if(!text.Contains("open ",StringComparison.Ordinal) || !text.Contains(" open ")) return [];
+        }
         var pair=Regex.Split(text,@"(?:[,.:]?\s+(?:and\s+)?(?:then|than)\s+|,?\s+and\s+(?=open |launch |start ))",
             RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
         if(pair.Length==1) return Parse(text) is { } one ? [one] : [];
@@ -44,13 +64,13 @@ public sealed record Destination(string Name,bool Web)
 
     public static Destination? Parse(string input)
     {
-        string key=Router.Normalize(HandsFree.CommandText(input));
+        string key=Clean(input);
         if(key.Length>270 || key.Length==0) return null;
         bool web=false;
-        key=Regex.Replace(key,@"^(?:(?:can|could|would|will) you |please,? |darling,? ){1,3}","");
         key=Regex.Replace(key,@"(?:,? please| for me){1,2}$","");
         if(Regex.IsMatch(key,@"\b(?:no|not|never|cancel|don.t|instead|except)\b")) return null;
-        if(key.StartsWith("go to ")) { key=key[6..]; web=true; }
+        if(key.StartsWith("navigate to ")) { key=key[12..]; web=true; }
+        else if(key.StartsWith("go to ")) { key=key[6..]; web=true; }
         else if(key.StartsWith("visit ")) { key=key[6..]; web=true; }
         else if(key.StartsWith("open ")) key=key[5..];
         else if(key.StartsWith("launch ")) key=key[7..];
@@ -58,6 +78,10 @@ public sealed record Destination(string Name,bool Web)
         else if(key.EndsWith(" kholo")) key=key[..^6];
         else if(key.EndsWith(" খোলো")) key=key[..^5];
         else return null;
+        // Only collapse an exact echoed object, never a second verb or a correction.
+        var echo=Regex.Split(key,@"[,!.?]\s+");
+        if(echo.Length==2 && echo[0]==echo[1] && !Regex.IsMatch(echo[0],@"\b(open|start|launch|then|visit)\b")) key=echo[0];
+        if(key.StartsWith("the ")) key=key[4..];
         bool forceApp=key.StartsWith("app ") || key.EndsWith(" app") || key.EndsWith(" application");
         if(forceApp && !web)
         {

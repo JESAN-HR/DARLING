@@ -73,29 +73,50 @@ function page(origin, command, value, approved) {
 async function execute(s,command,value="",approved="") {
   const tab = await chrome.tabs.get(s.tab);
   if (!tab.active || tab.incognito || tab.windowId !== s.window || tab.url !== s.url ||
-      !(await chrome.windows.get(s.window)).focused || current !== s || Date.now()>=s.until) throw Error();
+      current !== s || Date.now()>=s.until) throw Error("Tab identity changed");
+  if (!(await chrome.windows.get(s.window)).focused) throw Error("Focus lost");
   const target = s.document ? {tabId:s.tab,documentIds:[s.document]} : {tabId:s.tab,frameIds:[0]};
   const [reply] = await chrome.scripting.executeScript({target,func:page,args:[s.origin,command,value,approved]});
   if (current !== s || !reply || reply.frameId !== 0 || !reply.documentId ||
-      (s.document && reply.documentId !== s.document)) throw Error();
+      (s.document && reply.documentId !== s.document)) throw Error("Document changed");
   s.document = reply.documentId;
   return reply.result;
+}
+
+// Chrome may expose the 128-bit document token without UUID separators.
+// Keep the original for scripting targets and canonicalize only the pipe representation.
+function wireDocument(s) {
+  const token = s.document.replace(/^([a-f0-9]{8})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{4})([a-f0-9]{12})$/i,"$1-$2-$3-$4-$5");
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(token)) throw Error("Invalid document identifier");
+  return token;
 }
 
 async function poll(s) {
   if (current !== s) return;
   try {
     const labels = await execute(s,"Read");
-    if (!Array.isArray(labels)) throw Error();
-    s.port.postMessage({session:s.session,tab:s.tab,document:s.document,origin:s.origin,seq:++s.seq,active:true,labels});
+    if (!Array.isArray(labels)) throw Error("Page restricted");
+    s.port.postMessage({session:s.session,tab:s.tab,document:wireDocument(s),origin:s.origin,seq:++s.seq,active:true,labels});
     s.timer = setTimeout(()=>end(s,"Desktop timed out."),3000);
-  } catch { end(s,"Sharing ended. Return to an eligible public page."); }
+  } catch (error) {
+    if (current !== s) return;
+    if (error.message === "Focus lost") {
+      // Never read a background page. Keep the grant alive without any page data.
+      if (!s.document) { s.timer=setTimeout(()=>poll(s),600); return; }
+      s.port.postMessage({session:s.session,tab:s.tab,document:wireDocument(s),origin:s.origin,seq:++s.seq,active:false,labels:[]});
+      s.timer=setTimeout(()=>end(s,"Desktop timed out."),3000);
+      return;
+    }
+    const why=["Document changed","Page restricted","Tab identity changed","Invalid document identifier"].includes(error.message)
+      ? error.message : "Chrome could not inspect this page";
+    end(s,why+". Share again from a public HTTPS page.");
+  }
 }
 
 async function receive(s,m) {
   if (current !== s) return;
   clearTimeout(s.timer);
-  if (m.session !== s.session || m.tab !== s.tab || m.document !== s.document || m.origin !== s.origin ||
+  if (m.session !== s.session || m.tab !== s.tab || m.document !== wireDocument(s) || m.origin !== s.origin ||
       m.seq !== s.seq || !["Idle","Point","Click","Type","Scroll"].includes(m.command) || typeof m.value !== "string")
     return end(s,"Invalid command.");
   try {
@@ -128,11 +149,15 @@ async function popup(m) {
     const port=chrome.runtime.connectNative("local.darling.tab");
     const s=current={port,session:crypto.randomUUID(),seq:0,tab:tab.id,window:tab.windowId,url:tab.url,
       origin:url.origin,until:Date.now()+300000};
-    port.onDisconnect.addListener(()=>{ void chrome.runtime.lastError; end(s,"Desktop disconnected. Check host installation and Connect Chrome tab."); });
+    port.onDisconnect.addListener(()=>{
+      const reason=chrome.runtime.lastError?.message || "Desktop connection closed.";
+      end(s,reason+" Check the native host and Connect Chrome tab.");
+    });
     port.onMessage.addListener(reply=>receive(s,reply));
     s.ttl=setTimeout(()=>end(s,"Sharing expired."),300000);
     chrome.action.setBadgeText({text:"ON"});
-    poll(s);
+    // Let the action popup close and return focus to the tab before the first sample.
+    s.timer=setTimeout(()=>poll(s),450);
   }
   const s=current;
   if (s && m.tab!==s.tab) end(s,"Tab changed.");

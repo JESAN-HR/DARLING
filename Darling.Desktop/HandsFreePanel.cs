@@ -41,6 +41,16 @@ public partial class Panel
         SetState();
     }
 
+    private volatile string[] chromeHosts=[];
+    private void StartWithChrome(object sender,RoutedEventArgs e)
+    {
+        if(hands!=null || listening!=null || !IsActive) return;
+        try { chromeHosts=Destination.ChromeHosts(ChromeSites.Text); }
+        catch(InvalidDataException) {Reply.Text="Enter up to 12 exact hostnames, such as youtube.com. No paths or wildcards.";return;}
+        StartWithApps(sender,e);
+        if(hands==null) chromeHosts=[];
+    }
+
     private void StartWithApps(object sender,RoutedEventArgs e)
     {
         if(hands!=null || listening!=null || !IsActive) return;
@@ -73,7 +83,7 @@ public partial class Panel
         using var session=new CancellationTokenSource(duration);
         var token=session.Token;
         var grant=Guid.NewGuid();
-        StartApps.IsEnabled=false;
+        StartApps.IsEnabled=StartChrome.IsEnabled=ChromeSites.IsEnabled=false;
         FastVoice.IsEnabled=false;
         byte[]? first=null;
         var cue=new List<byte[]>();
@@ -157,7 +167,7 @@ public partial class Panel
                     if(string.IsNullOrWhiteSpace(answer) || assistant.Queue.Stopped || exiting) return;
                     Phase("Speaking","Mic off · I’ll listen again after my reply.");
                     string spoken=route is VoiceRoute.Reply or VoiceRoute.Desktop ? HandsFree.SpokenSummary(answer) : answer;
-                    bool dispatched=route==VoiceRoute.Launch && answer.EndsWith(" is open.") ||
+                    bool dispatched=route==VoiceRoute.Destination && answer.EndsWith(" to Chrome.") || route==VoiceRoute.Launch && answer.EndsWith(" is open.") ||
                         route==VoiceRoute.Destination && answer.StartsWith("Asked Windows") &&
                         answer.Split(". ",StringSplitOptions.RemoveEmptyEntries).All(s=>s.StartsWith("Asked Windows"));
                     if(!await SayLine(dispatched?"On it.":spoken,lastScript,dispatched?2:1))
@@ -182,13 +192,15 @@ public partial class Panel
             handsBusy=false;
             if(first!=null) Array.Clear(first);
             hands=null;
+            voiceWorker.Release();
             foreach(var data in cue) Array.Clear(data);
             if(!exiting)
             {
                 HandsInfo.Text=OffHint;
                 HandsSwitch.Content="Hands-free · Hey Darling";
                 HandsSwitch.IsChecked=false;
-                StartApps.IsEnabled=true;
+                chromeHosts=[];
+                StartApps.IsEnabled=StartChrome.IsEnabled=ChromeSites.IsEnabled=true;
                 HeardText.Text="";
                 FastVoice.IsEnabled=quick.HasChat;
                 VoiceApps.IsChecked=false;
