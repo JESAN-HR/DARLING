@@ -176,6 +176,7 @@ public partial class Panel
     {
         if(!Available || privateSession || assistant.Queue.Stopped || FocusMode.IsChecked==true || !IsActive) return;
         bool keys=PermitClicks.IsChecked==true;
+        bool ocr=PermitOcr.IsChecked==true && LocalOcr.Installed;
         ReleaseWindow();
         int epoch=privacyEpoch;
         LiveScope.Text="Switch to the app you want to share within 4 seconds.";
@@ -183,8 +184,9 @@ public partial class Panel
         if(epoch!=privacyEpoch || exiting || !Available || privateSession || assistant.Queue.Stopped) return;
         try
         {
-            candidate=LiveWindow.Pick(keys);
+            candidate=LiveWindow.Pick(keys,ocr);
             LiveScope.Text=$"Share {candidate.AppName} for up to 5 minutes? Visible labels can be spoken aloud. "+
+                (ocr?"Allow 640 × 160 pixel reads near your pointer on request. ":"")+
                 (keys?"Scrolling enabled. Clicks and drafts need review.":"View and point only.");
             ConfirmWindow.Visibility=Visibility.Visible;
             ShowDesktop(ConfirmWindow);
@@ -199,8 +201,12 @@ public partial class Panel
         ConfirmWindow.Visibility=Visibility.Collapsed;
         live=selected;
         PermitClicks.IsChecked=selected.Keys;
+        PermitOcr.IsChecked=selected.PointerOcr;
+        PermitOcr.IsEnabled=false;
         PermitClicks.IsEnabled=false;
         LiveScope.Text=$"{selected.AppName} · {(selected.Keys?"reviewed controls":"view only")} until {selected.Expires.ToLocalTime():T}";
+        if(selected.PointerOcr) LiveScope.Text+=" · Pointer OCR allowed";
+        RunOcr.Visibility=selected.PointerOcr ? Visibility.Visible : Visibility.Collapsed;
         LiveText.Text="Switch back to the shared app and ask what’s on screen.";
         watchWindow.Start();
         SetState();
@@ -249,9 +255,13 @@ public partial class Panel
         DropInsertion();
         LiveScope.Text="No window shared";
         LiveText.Text="";
+        ClearPointer();
         lastKey=null;
         PermitClicks.IsChecked=false;
         PermitClicks.IsEnabled=true;
+        PermitOcr.IsChecked=false;
+        RunOcr.Visibility=Visibility.Collapsed;
+        PermitOcr.IsEnabled=LocalOcr.Installed;
         if(!exiting) SetState();
     }
     private void Disconnect()
@@ -305,11 +315,78 @@ public partial class Panel
         finally {reading=false;}
     }
 
+    private void ClearPointer()
+    {
+        OcrLabel.Text=OcrMeaning.Text="";
+        OcrResult.Visibility=Visibility.Collapsed;
+    }
+
+    private async void ExplainPointer(object sender,RoutedEventArgs e)
+    {
+        if(!IsActive || !Available || privateSession || assistant.Queue.Stopped ||
+           live is not {Active:true,PointerOcr:true} scope || OcrLabel.Text.Length==0) return;
+        if(hands!=null || listening!=null || assistant.Queue.Busy || FocusMode.IsChecked==true)
+        { OcrMeaning.Text="Mute listening and finish the current action or turn off Focus first."; return; }
+        string source=OcrLabel.Text;
+        var engine=DeepChat.IsChecked==true ? deep : models;
+        var task=Plan.Create(Source.Typed,new ChatStep());
+        ExplainLabel.IsEnabled=false;
+        OcrMeaning.Text="Reading this label with local Qwen…";
+        try
+        {
+            var result=await assistant.Queue.Submit(task.Id,"chat.reply",ticket=>
+            {
+                Registry.Require(task,new(Available,privateSession));
+                if(!scope.Active || scope!=live || privateSession) throw new OperationCanceledException();
+                return engine.Answer(Conversation.ExplainOcr(source),ticket,brief:true);
+            });
+            if(scope==live && scope.Active && !privateSession && !assistant.Queue.Stopped && OcrLabel.Text==source)
+                OcrMeaning.Text=result.State==Outcome.Verified ? "Local explanation · "+result.Message : "Explanation unavailable.";
+        }
+        finally { ExplainLabel.IsEnabled=true; }
+    }
+
+    private async void ReadNearPointer(object sender,RoutedEventArgs e)
+    {
+        if(IsActive && hands==null) await Execute("Read near my pointer");
+        else Reply.Text="While hands-free is on, say “Read near my pointer” in the shared app.";
+    }
+
     private async Task<string> ControlDesktop(DesktopRequest request,Guid? session)
     {
         if(request.Intent==DesktopIntent.Release)
         {Disconnect();return "Window and website access ended.";}
         if(privateSession) return "Window sharing is off in private sessions.";
+        if(request.Intent==DesktopIntent.Ocr)
+        {
+            if(live is not {Active:true,PointerOcr:true} scope || !Available || assistant.Queue.Stopped)
+                return "In Desktop, allow pointer text recognition, pick an app and return to it.";
+            ClearPointer();
+            if(session==null && IsActive && !scope.Focused)
+            {
+                Reply.Text="Switch to the shared app and point at the text within four seconds.";
+                RunOcr.IsEnabled=false;
+                try { await Task.Delay(4000); }
+                finally { RunOcr.IsEnabled=true; }
+            }
+            if(scope!=live || !scope.Focused || !Available || privateSession || assistant.Queue.Stopped || exiting)
+                return "Pointer reading paused. Check focus and sharing.";
+            var ocr=new OcrStep(scope.Id);
+            var scan=Plan.Create(session==null ? Source.Typed : Source.Voice,ocr);
+            var read=await assistant.Queue.Submit(scan.Id,ocr.ToolId,async ticket=>
+            {
+                Registry.Require(scan,new(Available,privateSession,HandsFree:session,Live:live?.Id,PointerOcr:scope.PointerOcr));
+                return await scope.ReadPointer(ticket);
+            });
+            if(live!=scope || !scope.Focused || privateSession || assistant.Queue.Stopped)
+                return "Reading stopped. Check the shared window.";
+            if(read.State==Outcome.Verified)
+            {
+                OcrLabel.Text=read.Message;
+                OcrResult.Visibility=Visibility.Visible;
+            }
+            return read.Message;
+        }
         if(request.Intent==DesktopIntent.Unsupported) return "I can’t perform that action. Try pointing to a visible button.";
         if(request.Intent==DesktopIntent.Explain)
             return lastKey!=null && live is {Active:true} ? DesktopRequest.ExplainKey(lastKey) :

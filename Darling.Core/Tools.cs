@@ -7,6 +7,7 @@ public record Tool(string Id, Type Schema, Effect Effect, string Permission, int
     string Verification, string Recovery = "None");
 public abstract record Step(string ToolId, string Target);
 public sealed record ClockStep() : Step("clock.read", "local");
+public sealed record OcrStep(Guid Session) : Step("window.ocr",Session.ToString());
 public sealed record InspectStep(string Id) : Step("control.read",Id);
 public sealed record CompareStep() : Step("lists.compare","pasted-snapshots");
 public sealed record SearchStep(string Folder,string Term) : Step("documents.find",Folder);
@@ -29,7 +30,8 @@ public record Study(bool Calculator, bool Notepad);
 public record Access(bool Emergency, bool Private, string? StudyFolder = null,
     Study? Routine = null, string? Demo = null,string? Search = null,string? Window = null,
     Guid? Microphone = null, Guid? HandsFree = null, Guid? VoiceApps = null,
-    Guid? Live = null, bool Keys = false, Plan? ApprovedInsert = null,string? Domain=null,Guid? Tab=null,Guid? ChromeSession=null);
+    Guid? Live = null, bool Keys = false, Plan? ApprovedInsert = null,string? Domain=null,Guid? Tab=null,Guid? ChromeSession=null,
+    bool PointerOcr=false);
 
 public static class Registry
 {
@@ -38,6 +40,7 @@ public static class Registry
         new("clock.read", typeof(ClockStep), Effect.Read, "Local clock", 1, "Read local time"),
         new("control.read",typeof(InspectStep),Effect.Read,"One Calculator button",5,"Verify window, process and focus"),
         new("window.live",typeof(ViewStep),Effect.Capture,"Foreground window grant",300,"Window and visible control","Disconnect"),
+        new("window.ocr",typeof(OcrStep),Effect.Capture,"One pointer area in the shared window",10,"Recheck scope and filter recognized text","Disconnect"),
         new("tab.request",typeof(TabStep),Effect.Control,"One shared Chrome document",3,"Review link and draft in extension","Disconnect"),
         new("window.navigate",typeof(NavigateStep),Effect.Control,"Shared window navigation",10,"Verify control identity and focus","Disconnect"),
         new("window.click",typeof(ClickStep),Effect.Control,"Calculator keys grant",3,"Check display change","Stop"),
@@ -65,7 +68,7 @@ public static class Registry
             throw new InvalidDataException("Invalid task or source.");
         if (plan.Origin == Source.Voice && (!access.Emergency || access.Private ||
             access.HandsFree is not Guid grant || grant==Guid.Empty || plan.Steps.Length!=1 ||
-            (plan.Steps[0] is not (ChatStep or SpeakStep or ClockStep or ViewStep or TabStep or ClickStep or NavigateStep {Scroll:true}) &&
+            (plan.Steps[0] is not (ChatStep or SpeakStep or ClockStep or ViewStep or OcrStep or TabStep or ClickStep or NavigateStep {Scroll:true}) &&
              !(plan.Steps[0] is WebsiteStep) &&
              !(plan.Steps[0] is AppStep or RegisteredAppStep && access.VoiceApps==grant))))
             throw new InvalidDataException("Voice session cannot authorize this tool.");
@@ -87,6 +90,8 @@ public static class Registry
                     (!h.Chrome || plan.Origin==Source.Voice && access.ChromeSession==access.HandsFree && access.VoiceApps==access.HandsFree),
                 ViewStep v => !routine && !access.Private && v.Session!=Guid.Empty &&
                     access.Live==v.Session && v.Target==v.Session.ToString(),
+                OcrStep o => !routine && !access.Private && access.PointerOcr && o.Session!=Guid.Empty &&
+                    access.Live==o.Session && o.Target==o.Session.ToString(),
                 TabStep b => !routine && !access.Private && b.Session!=Guid.Empty && b.Session==access.Tab &&
                     b.Target==b.Session.ToString() && b.Valid,
                 NavigateStep n => !routine && !access.Private && access.Keys && n.Session!=Guid.Empty &&

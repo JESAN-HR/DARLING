@@ -19,6 +19,7 @@ public sealed class LocalInference
     public LocalInference() : this(AppContext.BaseDirectory) { }
     internal LocalInference(string folder) => root=folder;
     public LocalInference FastPack() => new(Path.Combine(root,"Quick"));
+    public LocalInference DeepPack() => new(Path.Combine(root,"Deep"));
     public bool HasChat => Present(Chat,"llama-completion.exe","qwen.gguf");
     public bool Light => HasChat && new FileInfo(Path.Combine(Chat,"qwen.gguf")).Length==1107409472;
     public bool HasHearing => Present(Hearing,"whisper-cli.exe","speech.bin");

@@ -1,0 +1,50 @@
+<Window x:Class="Darling.Desktop.Orb" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+ ShowInTaskbar="False" Topmost="True" ShowActivated="False" Background="Transparent"
+ Title="DARLING orb" Width="296" Height="68" UseLayoutRounding="True"
+ FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="White">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#FFF4EF"/>
+   <Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="Button">
+     <Border x:Name="Surface" CornerRadius="23" Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#CCFFA4AD"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="White"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".7"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Border CornerRadius="33" Margin="1" BorderThickness="1" Padding="6,4,11,4">
+  <Border.BorderBrush>
+   <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#FFEADB"/><GradientStop Color="#89FF6F95" Offset=".38"/>
+    <GradientStop Color="#66FFC7C1" Offset=".76"/><GradientStop Color="#E3FF5672" Offset="1"/>
+   </LinearGradientBrush>
+  </Border.BorderBrush>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/><ColumnDefinition Width="44"/><ColumnDefinition Width="57"/></Grid.ColumnDefinitions>
+   <Button x:Name="open" AutomationProperties.Name="Open DARLING dashboard" ToolTip="Dashboard · drag to move">
+    <StackPanel Orientation="Horizontal">
+     <Image x:Name="glyph" Width="49" Height="49"/>
+     <StackPanel Width="72" Margin="6,0,0,0" VerticalAlignment="Center">
+      <TextBlock FontWeight="SemiBold" FontSize="12" Text="DARLING"/>
+      <TextBlock x:Name="status" Foreground="#FFD5DA" TextTrimming="CharacterEllipsis" FontSize="12" AutomationProperties.LiveSetting="Polite"/>
+     </StackPanel>
+    </StackPanel>
+   </Button>
+   <Button Grid.Column="1" x:Name="type" Height="37" Width="37" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Content="&#xE765;" ToolTip="Type in compact view" AutomationProperties.Name="Type in compact view"/>
+   <Button Grid.Column="2" x:Name="mic" Height="37" Width="37" Background="#42FF8299" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Content="&#xE720;"/>
+   <Button Grid.Column="3" x:Name="emergency" FontWeight="SemiBold" Background="#BF9C1839" Height="35" FontSize="12" Content="■  Stop" AutomationProperties.Name="Emergency Stop"/>
+  </Grid>
+ </Border>
+</Window>

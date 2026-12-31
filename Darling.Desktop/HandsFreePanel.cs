@@ -17,7 +17,7 @@ public partial class Panel
     private volatile CancellationTokenSource? hands;
     private volatile bool handsBusy;
     private string handsState="Starting";
-    private const string OffHint="Mic stays on in the tray for up to 30 minutes. Replies play aloud. Mute ends the session.";
+    private const string OffHint="Say “Hey Darling” after starting. Mute ends the 30-minute session.";
 
     // Called from the independent Win32 emergency thread as well as the dispatcher.
     private void RevokeHandsFree()
@@ -197,7 +197,7 @@ public partial class Panel
             if(!exiting)
             {
                 HandsInfo.Text=OffHint;
-                HandsSwitch.Content="Hands-free · Hey Darling";
+                HandsSwitch.Content="Hands-free";
                 HandsSwitch.IsChecked=false;
                 chromeHosts=[];
                 StartApps.IsEnabled=StartChrome.IsEnabled=ChromeSites.IsEnabled=true;
@@ -221,7 +221,7 @@ public partial class Panel
             ShowPanel();
             SelectPage("Today");
             VoiceApps.BringIntoView();
-            Reply.Text="Turn on “Allow voice to open apps” in Today, then repeat the app name with “open”.";
+            Reply.Text="Turn on “Allow app launches” in Today, then repeat the app name with “open”.";
             return "Please allow app launches in Today, then ask again.";
         }
         string? answer;

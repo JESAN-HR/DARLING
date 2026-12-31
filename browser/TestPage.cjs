@@ -5,6 +5,16 @@ const {resolve,join}=require("node:path");
 const {spawnSync}=require("node:child_process");
 const {pathToFileURL}=require("node:url");
 const source=readFileSync(join(__dirname,"extension","bridge.js"),"utf8");
+const assert=require("node:assert/strict");
+const wireDocument=require("node:vm").runInNewContext(
+  source.slice(source.indexOf("function wireDocument("),source.indexOf("async function poll("))+"\nwireDocument");
+const canonical="12345678-90ab-cdef-1234-567890abcdef";
+const compact=canonical.replaceAll("-","");
+const session={document:compact};
+assert.equal(wireDocument(session),canonical);
+assert.equal(session.document,compact);
+assert.equal(wireDocument({document:canonical}),canonical);
+assert.throws(()=>wireDocument({document:compact+"0"}),/Invalid document identifier/);
 const page=source.slice(source.indexOf("function page("),source.indexOf("async function execute("));
 const dir=mkdtempSync(join(tmpdir(),"DarlingBrowser-"));
 const html=join(dir,"fixture.html");

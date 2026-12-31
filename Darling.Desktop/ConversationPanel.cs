@@ -8,6 +8,7 @@ public partial class Panel
 {
     private readonly LocalInference models;
     private readonly LocalInference quick;
+    private readonly LocalInference deep;
     private bool Fast => FastVoice.IsChecked==true;
     internal VoiceProfile SpokenVoice => store.Voice;
     private readonly Conversation conversation = new();
@@ -47,7 +48,7 @@ public partial class Panel
     {
         Messages.Children.Add(new TextBlock
         {
-            Text=by, Foreground=by=="You" ? Brushes.LightSkyBlue : Brushes.LightPink,
+            Text=by, Foreground=by=="You" ? Brushes.Bisque : Brushes.LightPink,
             FontSize=13, FontWeight=FontWeights.SemiBold, Margin=new Thickness(0,8,0,2)
         });
         Messages.Children.Add(new TextBlock
@@ -75,7 +76,7 @@ public partial class Panel
             if(!Available || FocusMode.IsChecked==true || assistant.Queue.Busy)
             { Reply.Text="Chat paused. Check Focus, shortcut status and active tasks."; return null; }
             bool fast=spoken && Fast && prefs.Language is "Auto" or "English" && !text.Any(c=>c is >= 'ঀ' and <= '৿');
-            var engine=fast ? quick : models;
+            var engine=fast ? quick : !spoken && DeepChat.IsChecked==true ? deep : models;
             string prompt=conversation.Prompt(text,prefs,persona,spoken);
             var plan=Plan.Create(spoken ? Source.Voice : Source.Typed,new ChatStep());
             thinking=true;

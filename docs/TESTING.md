@@ -64,4 +64,6 @@ node browser/TestPage.cjs
 .\browser\Setup.ps1
 ```
 
-For the remaining [Chrome installation test](CHROME.md), use a dedicated disposable profile and a non-sensitive public fixture. Confirm the badge and label visibility, decline a link, approve a same-site link, verify navigation terminates sharing, then test a search draft with no submission. Confirm that a changed document, background tab, pending approval after disconnect and stale draft cannot act.
+After installing the [OCR pack](VISION.md), use `dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --ocr` for a focused fixture with English and Bengali text, protected content and a local explanation. The fixture supplies the pointer location. The published executable supports `--smoke --deep` for the optional 4B pack. Both use temporary test data.
+
+For the remaining [Chrome page interaction test](CHROME.md), use a dedicated disposable profile and a non-sensitive public fixture. Confirm the badge and label visibility, decline a link, approve a same-site link, verify navigation terminates sharing, then test a search draft with no submission. Confirm that a changed document, background tab, pending approval after disconnect and stale draft cannot act.

@@ -89,7 +89,7 @@ internal static partial class Program
             {
                 ticket.Check();
                 token.ThrowIfCancellationRequested();
-                if(single!=null) return single;
+                if(single!=null) {timer.Restart();return single;}
                 Console.WriteLine($"Synthetic input {turns[requests]}");
                 timer.Restart();
                 return samples[requests++];
@@ -164,16 +164,21 @@ internal static partial class Program
         Begin();
         for(int i=0;i<300 && wakes==2;i++) await Task.Delay(100);
         Check(wakes==3 && panel.State.Text=="Mic on","returns to keyword standby");
-        panel.MuteButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var floatingMic=(Button)panel.FloatingOrb.FindName("mic");
+        Check(System.Windows.Automation.AutomationProperties.GetName(floatingMic).StartsWith("Mute"),"floating mic shows active state");
+        floatingMic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await WaitFor(()=>panel.HandsSwitch.IsChecked==false);
+        Check(System.Windows.Automation.AutomationProperties.GetName(floatingMic).StartsWith("Talk"),"floating mic returns to Talk");
         Check(!panel.IsBusy && requests==turns.Length,"mute releases standby without capturing");
         int prior=packets;
         if(panel.IsActive)
         {
             single=LocalSpeech.CommandFixture("Can you hear me?");
-            Click(panel,"Talk · 12s");
+            floatingMic.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             for(int i=0;i<200 && (packets==prior || panel.IsBusy);i++) await Task.Delay(80);
             Check(single.All(b=>b==0),"Talk consumed and cleared synthetic audio");
+            if(File.Exists(Path.Combine(root,"Voice","default-cues.pcm")))
+                Check(panel.VoiceName.Text.Contains("cached voice"),"single Talk uses verified default voice cue");
         }
         else
         {

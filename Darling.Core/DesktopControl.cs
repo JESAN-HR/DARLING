@@ -1,6 +1,6 @@
 namespace Darling.Core;
 
-public enum DesktopIntent { Read, Click, Type, Release, Unsupported, Point, Explain, Scroll }
+public enum DesktopIntent { Read, Click, Type, Release, Unsupported, Point, Explain, Scroll, Ocr }
 
 public sealed record DesktopRequest(DesktopIntent Intent,string Value="")
 {
@@ -11,6 +11,9 @@ public sealed record DesktopRequest(DesktopIntent Intent,string Value="")
     public static DesktopRequest? Parse(string text)
     {
         var key=Router.Normalize(text).Replace('’','\'');
+        if(key is "read near my pointer" or "read near the pointer" or "read under my mouse" or
+            "read under my cursor" or "read this area" or "কার্সরের কাছে পড়ো" or "cursor er kache poro")
+            return new(DesktopIntent.Ocr);
         if(key is "what does that do" or "what does it do" or "explain that button" or "what is that for")
             return new(DesktopIntent.Explain);
         if(key is "what's on my screen" or "what is on my screen" or "read my screen" or

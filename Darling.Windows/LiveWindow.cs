@@ -6,7 +6,7 @@ using Darling.Core;
 
 namespace Darling.Windows;
 
-// A single process instance and window. No global input injection or screen buffers.
+// A single process instance and window. Pointer OCR is a separate opt-in.
 public sealed partial class LiveWindow
 {
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
@@ -33,7 +33,8 @@ public sealed partial class LiveWindow
     public DateTimeOffset Expires {get;}=DateTimeOffset.UtcNow.AddMinutes(5);
     public bool Active => !revoked && Environment.TickCount64<deadline && DateTimeOffset.UtcNow<Expires;
     public bool Focused => Active && foreground()==window && IsWindowVisible(window) && !IsIconic(window);
-    public void Revoke()=>revoked=true;
+    private readonly CancellationTokenSource release=new();
+    public void Revoke() { revoked=true; release.Cancel(); }
 
     public static LiveWindow Grant(bool calculator,bool keys)
     {
@@ -41,11 +42,12 @@ public sealed partial class LiveWindow
         if(matches.Count!=1) throw new InvalidDataException();
         return new(matches.Single(),calculator,keys);
     }
-    internal LiveWindow(nint hwnd,bool calculator,bool keys,Func<nint>? fixtureFocus=null,bool general=false)
+    internal LiveWindow(nint hwnd,bool calculator,bool keys,Func<nint>? fixtureFocus=null,bool general=false,bool ocr=false)
     {
         window=hwnd;
         Calculator=calculator;
         General=general;
+        PointerOcr=general && ocr;
         Keys=(calculator || general) && keys;
         GetWindowThreadProcessId(window,out pid);
         if(fixtureFocus!=null && pid!=Environment.ProcessId) throw new InvalidDataException();

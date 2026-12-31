@@ -1,6 +1,8 @@
 # Share one Chrome tab
 
-Opening a site with “Go to example dot com” only needs the default browser and a homepage approval. To read headings, point, scroll or review a link or search draft inside a page, use the optional Chrome adapter. It is experimental. Page behavior and Windows native messaging have separate fixture tests. The combined extension flow still needs an owner test.
+To open a homepage by voice, review the domain list in **Today** and select **Voice + apps + Chrome**. Wait for **Mic on** and say “Hey Darling, open Chrome and go to YouTube.” This authorizes registered app launches and the listed HTTPS homepages for up to 30 minutes. Anyone within earshot can request them. Mute ends the voice session. Unlisted destinations need a separate decision. Opening homepages does not require the extension.
+
+To read headings, point, scroll or review a link or search draft inside a page, use the optional Chrome adapter below. The extension still needs an explicit share for each document. A live public page connected in testing. Reviewed operations on live pages still need validation.
 
 ## Install for this Windows user
 

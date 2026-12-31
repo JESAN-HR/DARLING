@@ -24,9 +24,9 @@ Launch `artifacts\Darling\Darling.Desktop.exe` after setup. Today shows which pa
 
 ## Hands-free in Today
 
-The Wake pack needs Windows `tar.exe` for setup. Save an audible voice in [Voice](VOICE.md). Choose an installed Windows Zira or install the separate Voice pack. Start outside Focus and private mode with no pending draft. To enable app access in one step, choose **Start hands-free + allow app launches**.
+The Wake pack needs Windows `tar.exe` for setup. Save an audible voice in [Voice](VOICE.md). Choose an installed Windows Zira or install the separate Voice pack. Start outside Focus and private mode with no pending draft. To enable app access in one step, choose **Voice + apps**.
 
-1. For listening alone, switch on **Hands-free · Hey Darling**. Wait for **Mic on**. The current Voice pack includes fixed English neural prompts for the default voice. Custom settings can take several seconds to prepare.
+1. For listening alone, switch on **Hands-free**. Wait for **Mic on**. The current Voice pack includes fixed English neural prompts for the default voice. Custom settings can take several seconds to prepare.
 2. Say **Hey Darling, can you hear me?** in one breath or say **Hey Darling** by itself. After the greeting, wait for **Listening**, then ask **Can you hear me?** or a new question. Ask follow-ups after each reply. No Talk or Run click is required. Long chat answers stay on screen with only the opening sentence or up to 160 characters spoken. The app pauses input while thinking or speaking.
 3. Try **Show me voice settings** or **Where is the speed control?** To locate a Calculator button, try **Show me the percent button in Calculator**. Put a single Standard Calculator beside DARLING and choose **Find once**. This one-use lookup is read-only. See [Desktop](DESKTOP-GUIDE.md) for live window control.
 4. A pause of about 650 ms submits the turn. Each turn lasts at most 12 seconds. Eight seconds of initial silence or **go to sleep** returns to keyword monitoring. The detector is still active in the tray. Say **stop listening** during a turn, press **Mute**, use the tray menu or press the emergency shortcut to end. The session expires after 30 minutes. Speech is not authentication.
@@ -42,9 +42,13 @@ The wake phrase is fixed in English. The greeting setting in Memory applies to t
 - **Chat → Read chat replies aloud this session** is separate from **Voice → Speak successful replies**. Choose an installed voice. Silent mode, Focus, missing voice files, long replies and low memory can prevent playback. [Voice settings](VOICE.md) explains the available engines.
 - **Clear chat** clears the visible conversation and model context. **Stop**, locking Windows and switching private mode also clear the session. Private mode disables Talk and chat history. Focus pauses chat and listening. On a slow PC use Cancel to interrupt a request. Stop also blocks new commands until Rearm.
 
+## Optional 4B model alongside 1.7B
+
+With 1.7B as the standard Chat pack, use `.\local\Install.ps1 -Download -Chat -Speech None -Destination artifacts/Darling/Deep` to install the larger model alongside it. Omit `-Download` if both inputs are already cached. Launch the app and enable **Chat → Qwen3 4B for typed questions**. This switch lasts for the current session. It also applies to **Explain locally** on a reviewed [OCR result](VISION.md). Voice requests retain their existing model selection. The extra pack adds about 2.54 GB to the portable folder. Leave room for the separate installer cache.
+
 ## Fast replies
 
-Add `-FastVoice` to the install command or use `.\local\Install.ps1 -Download -FastVoice -Speech None` to add only the Quick pack. With the pack installed the switch on Today starts on. Quick chat uses Qwen3 0.6B for short English or Latin-script Auto turns. Turn it off to use the standard chat model. Both modes retain your selected voice and Whisper Base. The smaller model can make more mistakes. Typed chat keeps its standard model. For faster recognition in English, select English in Memory and save preferences. Auto supports language switching.
+Add `-FastVoice` to the install command or use `.\local\Install.ps1 -Download -FastVoice -Speech None` to add only the Quick pack. With the pack installed the switch on Today starts on. Quick chat uses Qwen3 0.6B for short English or Latin-script Auto turns. Turn it off to use the standard chat model. Both modes retain your selected voice and Whisper Base. The smaller model can make more mistakes. Typed chat uses the standard model unless the separate 4B switch is enabled. For faster recognition in English, select English in Memory and save preferences. Auto supports language switching.
 
 With the neural Darling voice and Quick chat, synthetic English Calculator turns reached first audio in 1.14–1.44 seconds. A single combined wake and Paint command took 1.47–3.15 seconds from captured audio to acknowledgment. The geography question took 7.95–12.56 seconds across runs. Timings exclude capture, physical playback and session startup. Acknowledgment is separate from Windows opening or focusing a window.
 

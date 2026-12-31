@@ -27,6 +27,12 @@ internal static partial class Program
             try
             {
                 using var store = new LocalStore(paths);
+                if(args.Contains("--ocr"))
+                {
+                    await OcrTest();
+                    app.Shutdown(0);
+                    return;
+                }
                 if(args.Contains("--chromevoice"))
                 {
                     store.SaveSettings(new Settings(Language:"English"));
@@ -85,11 +91,16 @@ internal static partial class Program
                     Render(panel,"solid");
                     Check(panel.GlassLayer.Opacity==1 && panel.Input.Opacity==1,"independent surface opacity");
                     panel.Tint.Value=70;
-                    panel.ExpandButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    panel.Hide();
+                    ((Button)panel.FloatingOrb.FindName("type")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     await Task.Delay(80);
                     Check(!panel.Desk.IsVisible && panel.Input.IsVisible,"compact command bar");
                     Render(panel,"compact");
-                    panel.ExpandButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    ((Button)panel.FloatingOrb.FindName("open")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Check(panel.Desk.IsVisible,"floating heart restores dashboard");
+                    ((Button)panel.FloatingOrb.FindName("emergency")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    await WaitFor(()=>panel.IsStopped && panel.State.Text=="Stopped");
+                    Click(panel,"_Rearm");
                 }
                 using(var conflict=new Hotkeys(store.Preferences,()=>{},()=>{}))
                     Check(!conflict.CommandAvailable && !conflict.EmergencyAvailable,"hotkey conflicts detected");

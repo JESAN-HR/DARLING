@@ -1,0 +1,64 @@
+<DrawingImage xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+ <DrawingImage.Drawing>
+  <DrawingGroup>
+   <GeometryDrawing Brush="Transparent" Geometry="M0 0H128V128H0Z"/>
+   <GeometryDrawing Geometry="M64 1 A63 63 0 1 0 64 127 A63 63 0 1 0 64 1">
+    <GeometryDrawing.Brush>
+     <RadialGradientBrush>
+      <GradientStop Color="#E7FF163E" Offset="0"/>
+      <GradientStop Color="#72FF083D" Offset=".58"/>
+      <GradientStop Color="#00E6003D" Offset="1"/>
+     </RadialGradientBrush>
+    </GeometryDrawing.Brush>
+   </GeometryDrawing>
+   <!-- Dark glass and a narrow reflected rim. -->
+   <GeometryDrawing Geometry="M64 11 A53 53 0 1 0 64 117 A53 53 0 1 0 64 11">
+    <GeometryDrawing.Brush>
+     <RadialGradientBrush GradientOrigin=".31,.18" Center=".44,.44" RadiusX=".6" RadiusY=".6">
+      <GradientStop Color="#8B2B42"/>
+      <GradientStop Color="#3C0A1C" Offset=".44"/>
+      <GradientStop Color="#180810" Offset=".73"/>
+      <GradientStop Color="#B52149" Offset=".96"/>
+      <GradientStop Color="#FF8A9E" Offset="1"/>
+     </RadialGradientBrush>
+    </GeometryDrawing.Brush>
+    <GeometryDrawing.Pen>
+     <Pen Thickness="2.2"><Pen.Brush>
+      <LinearGradientBrush StartPoint=".12,0" EndPoint=".86,1">
+       <GradientStop Color="#FFF3DD"/><GradientStop Color="#FF3A63" Offset=".38"/>
+       <GradientStop Color="#A41133" Offset=".68"/><GradientStop Color="#FFA9C0" Offset="1"/>
+      </LinearGradientBrush>
+     </Pen.Brush></Pen>
+    </GeometryDrawing.Pen>
+   </GeometryDrawing>
+   <!-- Two crossing ribbons enclosing a heart-shaped aperture. -->
+   <GeometryDrawing Geometry="M63 101 C53 90 23 72 23 51 C23 29 48 24 63 42 L76 59 C82 67 89 69 96 66 C86 79 74 70 67 62 L54 47 C43 36 32 44 36 57 C40 70 59 84 69 91 Z">
+    <GeometryDrawing.Brush>
+     <LinearGradientBrush StartPoint=".18,0" EndPoint=".4,1">
+      <GradientStop Color="#FFF9EC"/><GradientStop Color="#FF9B9D" Offset=".19"/>
+      <GradientStop Color="#FF3559" Offset=".46"/><GradientStop Color="#E40042" Offset=".76"/>
+      <GradientStop Color="#FF94B5" Offset="1"/>
+     </LinearGradientBrush>
+    </GeometryDrawing.Brush>
+   </GeometryDrawing>
+   <GeometryDrawing Geometry="M63 101 C59 96 55 92 50 88 C65 84 87 67 91 54 C95 41 82 37 74 46 C66 55 60 71 46 72 C40 72 37 68 34 64 C50 71 54 51 66 39 C81 23 105 32 105 51 C105 70 81 90 63 101 Z">
+    <GeometryDrawing.Brush>
+     <LinearGradientBrush StartPoint=".2,.9" EndPoint=".84,.06">
+      <GradientStop Color="#FF326C"/><GradientStop Color="#FF6688" Offset=".33"/>
+      <GradientStop Color="#FFE6D8" Offset=".61"/><GradientStop Color="#FFF9EA" Offset=".75"/>
+      <GradientStop Color="#FF735D" Offset="1"/>
+     </LinearGradientBrush>
+    </GeometryDrawing.Brush>
+   </GeometryDrawing>
+   <GeometryDrawing Geometry="M19 56 C-34 114 119 82 124 37 C125 28 116 26 102 28">
+    <GeometryDrawing.Pen><Pen Thickness="3.2" StartLineCap="Round" EndLineCap="Round"><Pen.Brush>
+     <LinearGradientBrush StartPoint="0,1" EndPoint=".94,.1">
+      <GradientStop Color="#FF7296"/><GradientStop Color="#FFF5DC" Offset=".31"/>
+      <GradientStop Color="#FF486D" Offset=".66"/><GradientStop Color="#FFF1CE" Offset="1"/>
+     </LinearGradientBrush>
+    </Pen.Brush></Pen></GeometryDrawing.Pen>
+   </GeometryDrawing>
+   <GeometryDrawing Brush="#FFF8ED" Geometry="M99 9 C100 20 102 23 112 25 C102 27 100 29 99 41 C97 29 95 27 85 25 C95 23 97 20 99 9 Z"/>
+  </DrawingGroup>
+ </DrawingImage.Drawing>
+</DrawingImage>

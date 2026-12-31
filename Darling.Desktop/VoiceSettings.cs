@@ -2,7 +2,7 @@ namespace Darling.Desktop;
 
 public partial class Panel
 {
-    internal async Task<bool> Smoke(bool play,bool chat=false)
+    internal async Task<bool> Smoke(bool play,bool chat=false,bool larger=false)
     {
         await Task.Delay(200);
         if(!IsVisible || !ShortcutsReady) return false;
@@ -11,6 +11,12 @@ public partial class Panel
         if(chat)
         {
             if(!models.HasHearing || !models.HasChat) return false;
+            if(larger)
+            {
+                if(!DeepChat.IsEnabled) return false;
+                DeepChat.IsChecked=true;
+                if(!ChatInfo.Text.Contains("4B")) return false;
+            }
             await Execute("Hey Darling");
             if(!LastReply.Contains("I'm here")) return false;
             await Execute("Can you hear me?");
@@ -174,7 +180,10 @@ public partial class Panel
                 Registry.Require(plan,new(Available,privateSession,HandsFree:session));
                 if (profile.Engine==Engine.Zira)
                     return Task.FromResult(speech.Read(text,profile,ticket,cancel.Token));
-                return voiceWorker.Run(new(profile,text),ticket,cancel.Token,s=>Post(()=>VoiceName.Text=s),audio.Play,reuse:session!=null && hands!=null);
+                return voiceWorker.Run(new(profile,text),ticket,cancel.Token,s=>Post(()=>
+                {
+                    if(mute==cancel) VoiceName.Text=s;
+                }),audio.Play,reuse:session!=null && hands!=null);
             });
             VoiceName.Text=result.Message;
             return result.State==Outcome.Verified;
@@ -182,6 +191,7 @@ public partial class Panel
         finally
         {
             mute=null;
+            if(!exiting) SetState();
             if(hands==null) MuteButton.Visibility=Visibility.Collapsed;
         }
     }

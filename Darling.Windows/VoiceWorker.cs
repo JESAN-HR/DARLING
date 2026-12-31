@@ -69,6 +69,8 @@ public sealed class VoiceWorker
         if(ReferenceEquals(Interlocked.CompareExchange(ref idle,null,entry),entry)) Close(entry.Process);
     }
 
+    private static readonly string[] CueLines=SpeechText.Phrases(SpeechRequest.DefaultCues.Text).ToArray();
+
     public async Task<Report> Run(SpeechRequest request,WorkQueue.Ticket ticket,CancellationToken mute,
         Action<string> status, Func<byte[],CancellationToken,Task> sink,bool reuse=false)
     {
@@ -91,6 +93,20 @@ public sealed class VoiceWorker
         try
         {
             request.Profile.Validate();
+            // A one-shot Talk turn can use the same verified phrases as hands-free.
+            // Match the final pronunciation-adjusted text and all audible settings.
+            int cue=Array.IndexOf(CueLines,request.Text);
+            if(!reuse && cue>=0 && request.Profile with {AutoRead=false} == SpeechRequest.DefaultCues.Profile &&
+                File.Exists(Path.Combine(root,"default-cues.pcm")))
+            {
+                var frames=new List<byte[]>();
+                LoadCues(ticket,ct,frames);
+                ct.ThrowIfCancellationRequested();
+                long ready=sw.ElapsedMilliseconds;
+                status($"Speaking · first audio {ready} ms");
+                await ticket.Dispatch(()=>sink(frames[cue],ct));
+                return new(Outcome.Verified,$"Speech complete · cached voice · first audio {ready} ms");
+            }
             var parts=SpeechText.Split(request.Text);
             if(request.Profile.Engine is Engine.Darling or Engine.Velvet && !request.Profile.Whisper &&
                 parts.Any(p=>!p.Bengali) && Diagnostics.FreeMemory()<3800UL*1048576)
@@ -163,25 +179,31 @@ public sealed class VoiceWorker
         var file=Path.Combine(root,"default-cues.pcm");
         if(request with {Profile=request.Profile with {AutoRead=false}}==SpeechRequest.DefaultCues && File.Exists(file))
         {
-            ticket.Check();
-            token.ThrowIfCancellationRequested();
-            DemoWorkspace.CheckLocal(file);
-            DemoWorkspace.CheckLocal(Checksums);
-            using var input=File.OpenRead(file);
-            if(input.Length is <100 or >1440000 || !File.ReadLines(Checksums).Contains(
-                Convert.ToHexString(SHA256.HashData(input))+" default-cues.pcm")) throw new InvalidDataException();
-            input.Position=0;
-            using var reader=new BinaryReader(input);
-            for(int i=0;i<3;i++)
-            {
-                int length=reader.ReadInt32();
-                if(length is <100 or >480000 || length%2!=0 || length>input.Length-input.Position) throw new InvalidDataException();
-                frames.Add(reader.ReadBytes(length));
-            }
-            if(input.Position!=input.Length) throw new InvalidDataException();
+            LoadCues(ticket,token,frames);
             return Task.FromResult(new Report(Outcome.Verified,"Default voice cues ready."));
         }
-        return Run(request,ticket,token,_=>{},(data,_)=> { frames.Add(data); return Task.CompletedTask; });
+        return Run(request,ticket,token,_=>{},(data,_)=> { frames.Add(data); return Task.CompletedTask; },reuse:true);
+    }
+
+    private void LoadCues(WorkQueue.Ticket ticket,CancellationToken token,List<byte[]> frames)
+    {
+        var file=Path.Combine(root,"default-cues.pcm");
+        ticket.Check();
+        token.ThrowIfCancellationRequested();
+        DemoWorkspace.CheckLocal(file);
+        DemoWorkspace.CheckLocal(Checksums);
+        using var input=File.OpenRead(file);
+        if(input.Length is <100 or >1440000 || !File.ReadLines(Checksums).Contains(
+            Convert.ToHexString(SHA256.HashData(input))+" default-cues.pcm")) throw new InvalidDataException();
+        input.Position=0;
+        using var reader=new BinaryReader(input);
+        for(int i=0;i<CueLines.Length;i++)
+        {
+            int length=reader.ReadInt32();
+            if(length is <100 or >480000 || length%2!=0 || length>input.Length-input.Position) throw new InvalidDataException();
+            frames.Add(reader.ReadBytes(length));
+        }
+        if(input.Position!=input.Length) throw new InvalidDataException();
     }
 
     public static async Task Play(byte[] pcm,CancellationToken ct)

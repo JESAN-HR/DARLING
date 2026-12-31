@@ -40,21 +40,27 @@ public partial class Panel : Window, IDisposable
     {
         this.models=models;
         quick=models.FastPack();
+        deep=models.DeepPack();
         this.voiceWorker=voiceWorker;
         this.audio=audio;
         this.paths = paths;
         this.user = user;
         this.store = store;
         InitializeComponent();
+        DeepChat.IsEnabled=deep.HasChat && !deep.Light && models.Light;
+        if(!DeepChat.IsEnabled) DeepChat.Visibility=Visibility.Collapsed;
+        PermitOcr.IsEnabled=LocalOcr.Installed;
+        if(!PermitOcr.IsEnabled) OcrHint.Text="Optional offline English and Bangla OCR pack missing. See docs/VISION.md.";
         FastVoice.IsEnabled=quick.HasChat;
         FastVoice.IsChecked=FastVoice.IsEnabled;
         if(!FastVoice.IsEnabled) FastVoice.Content="Fast replies · install the optional Quick pack";
         CalculatorKey.ItemsSource=Guide.Buttons;
         CalculatorKey.SelectedIndex=0;
         Mark.Content = Orb.Symbol();
+        HeroMark.Source = Orb.Logo;
         Icon = Orb.Logo;
         assistant = new(store, clock, user, () => Available, launcher.Launch);
-        orb = new(store.Preferences, ShowPanel, Stop, (x,y) =>
+        orb = new(store.Preferences, () => OpenFromOrb(true), () => OpenFromOrb(false), Stop, ToggleOrbMic, (x,y) =>
         {
             if (!privateSession && !assistant.Queue.Stopped)
                 store.SaveSettings(store.Preferences with { OrbX = x, OrbY = y });
@@ -93,8 +99,15 @@ public partial class Panel : Window, IDisposable
         Height = fullHeight = Math.Min(764, SystemParameters.WorkArea.Height - 18);
         LoadSettings();
         Reply.Text = $"Hi, I’m {store.Preferences.Name}. What would you like to do?";
-        Models.Text = ChatInfo.Text = (models.HasChat ? (models.Light ? "Qwen3 1.7B · local chat" : "Qwen3 4B · local chat") : "Chat pack missing · commands only")
-            + (models.HasHearing ? "   /   Talk · one mic request" : "   /   Voice input pack missing");
+        void RefreshModel()
+        {
+            Models.Text = ChatInfo.Text = (models.HasChat ? (models.Light && DeepChat.IsChecked!=true ?
+                "Qwen3 1.7B · local chat" : "Qwen3 4B · typed chat") : "Chat pack missing · commands only")
+                + (models.HasHearing ? "   /   Talk · one mic request" : "   /   Voice input pack missing");
+        }
+        DeepChat.Checked+=(_,_)=>RefreshModel();
+        DeepChat.Unchecked+=(_,_)=>RefreshModel();
+        RefreshModel();
         Deactivated += (_,_) => CancelMicrophone();
         IsVisibleChanged += (_,_) => { if (!IsVisible) CancelMicrophone(); };
         SelectPage("Today");
@@ -128,6 +141,19 @@ public partial class Panel : Window, IDisposable
         ShortcutInfo.Foreground = (System.Windows.Media.Brush)FindResource(Available && keys!.CommandAvailable ? "Quiet" : "Coral");
     }
 
+    private void OpenFromOrb(bool dashboard)
+    {
+        SetExpanded(dashboard);
+        ShowPanel();
+    }
+
+    private void ToggleOrbMic()
+    {
+        if(hands!=null || listening!=null || mute!=null) { Mute(this,new RoutedEventArgs()); return; }
+        OpenFromOrb(IsVisible && WindowState != WindowState.Minimized && expanded);
+        if(!IsActive) return;
+        Talk(this,new RoutedEventArgs());
+    }
     private void ShowPanel()
     {
         Show();
@@ -170,9 +196,9 @@ public partial class Panel : Window, IDisposable
         foreach (Button nav in Nav.Children)
         {
             bool selected = (string)nav.Content == name;
-            nav.Background=selected ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(90,53,155,230)) : System.Windows.Media.Brushes.Transparent;
+            nav.Background=selected ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(68,233,52,92)) : System.Windows.Media.Brushes.Transparent;
             nav.Foreground=selected ? System.Windows.Media.Brushes.White : (System.Windows.Media.Brush)FindResource("Quiet");
-            nav.BorderBrush=selected ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(130,117,205,255)) : System.Windows.Media.Brushes.Transparent;
+            nav.BorderBrush=selected ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(124,255,121,144)) : System.Windows.Media.Brushes.Transparent;
         }
         Scroll.ScrollToHome();
         switch (name)
@@ -276,12 +302,12 @@ public partial class Panel : Window, IDisposable
         if (disposed) return;
         string name = assistant.Queue.Stopped ? "Stopped" : hands!=null ? handsState : listening!=null ? (decoding ? "Reading" : "Listening") :
             thinking ? "Thinking" : assistant.Queue.Busy ? "Acting" : review != null ? "Review" : "Ready";
-        StateDot.Fill=assistant.Queue.Stopped ? System.Windows.Media.Brushes.Salmon : review!=null ? System.Windows.Media.Brushes.Gold : System.Windows.Media.Brushes.Aquamarine;
+        StateDot.Fill=assistant.Queue.Stopped ? System.Windows.Media.Brushes.Salmon : review!=null ? System.Windows.Media.Brushes.Gold : (System.Windows.Media.Brush)FindResource("Coral");
         bool sharing=live!=null || tab!=null;
         State.Text = name + (privateSession ? " · Private" : sharing ? " · Sharing" : "");
         tray.Text="DARLING"+(hands!=null ? $" · hands-free · {name}" : "")+(sharing ? " · sharing" : "");
         RearmButton.Visibility = assistant.Queue.Stopped ? Visibility.Visible : Visibility.Collapsed;
-        orb.SetState(sharing && name=="Ready" ? "Sharing" : name, Reduced.IsChecked != false || !SystemParameters.ClientAreaAnimation);
+        orb.SetState(sharing && name=="Ready" ? "Sharing" : name, Reduced.IsChecked != false || !SystemParameters.ClientAreaAnimation, hands!=null || listening!=null || mute!=null);
     }
 
     private void OnTask(Notice n)

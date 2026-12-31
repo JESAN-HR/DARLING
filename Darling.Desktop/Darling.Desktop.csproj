@@ -9,7 +9,6 @@
     <ApplicationIcon>Assets/Darling.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <Resource Include="Assets/Snowflake.png" />
     <Resource Include="Assets/Darling.ico" />
     <ProjectReference Include="../Darling.Core/Darling.Core.csproj" />
     <ProjectReference Include="../Darling.Windows/Darling.Windows.csproj" />

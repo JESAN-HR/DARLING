@@ -11,11 +11,12 @@ public sealed partial class LiveWindow
 {
     public bool General {get;}
     public string AppName {get;}
-    public static LiveWindow Pick(bool controls)
+    public bool PointerOcr {get;}
+    public static LiveWindow Pick(bool controls,bool ocr=false)
     {
         var hwnd=GetForegroundWindow();
         if(hwnd==0) throw new InvalidDataException();
-        var grant=new LiveWindow(hwnd,false,controls,general:true);
+        var grant=new LiveWindow(hwnd,false,controls,general:true,ocr:ocr);
         if(!grant.Focused || grant.pid==Environment.ProcessId ||
             Regex.IsMatch(grant.AppName,@"chrome|msedge|firefox|brave|opera|vivaldi|browser|webview|iexplore|waterfox|librewolf|torbrowser|arc$|zen$|explorer|terminal|powershell|pwsh|^cmd$|conhost|regedit|taskmgr|security|credential|password|bitwarden|keepass|authenticator|consent|logon|systemsettings|lockapp|mstsc|anydesk|remote|wallet|bank|vault",RegexOptions.IgnoreCase))
             throw new InvalidDataException();
@@ -47,7 +48,7 @@ public sealed partial class LiveWindow
 
     private sealed record Node(AutomationElement Element,string Label,bool Interactive);
     // Names only. Never request edit contents, window titles for display, or document text.
-    private List<Node> Scan(CancellationToken token)
+    private List<Node> Scan(CancellationToken token,Rect? crop=null)
     {
         Guard(token);
         if(!General) throw new InvalidDataException();
@@ -69,9 +70,17 @@ public sealed partial class LiveWindow
                 if(!Focused || timer.ElapsedMilliseconds>2200) throw new InvalidDataException();
                 token.ThrowIfCancellationRequested();
                 var info=el.Current;
-                if(info.ProcessId!=pid || info.IsOffscreen) continue;
+                if(info.IsOffscreen) continue;
+                if(info.ProcessId!=pid)
+                {
+                    if(crop!=null) throw new InvalidDataException();
+                    continue;
+                }
                 if(info.IsPassword || info.FrameworkId=="Chrome") throw new InvalidDataException();
                 var kind=info.ControlType;
+                if(crop is {} region && region.IntersectsWith(info.BoundingRectangle) &&
+                   (kind==ControlType.Edit || kind==ControlType.ComboBox || kind==ControlType.Document ||
+                    Sensitive(info.Name) || Sensitive(info.AutomationId))) throw new InvalidDataException();
                 if(kind==ControlType.Edit || kind==ControlType.Document || kind==ControlType.ComboBox ||
                    kind==ControlType.TitleBar || kind==ControlType.Window) continue;
                 bool button=kind==ControlType.Button || kind==ControlType.MenuItem || kind==ControlType.TabItem ||
@@ -87,6 +96,7 @@ public sealed partial class LiveWindow
             }
         }
         Guard(token);
+        if(crop!=null && visited>=120) throw new InvalidDataException();
         return result;
     }
 
