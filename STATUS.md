@@ -2,6 +2,29 @@
 
 **Runnable Windows checkpoint.** Start [Darling.Desktop.exe](artifacts/Darling/Darling.Desktop.exe) from the published folder. The app is unsigned and framework-dependent. This machine has the four standard packs plus Quick, Deep and [pointer OCR](docs/VISION.md) installed. Voice generates speech, Hearing uses multilingual Whisper Base, Wake detects “Hey Darling” and Chat runs Qwen3 1.7B Q4_K_M. See [setup and measurements](docs/LOCAL-AI.md). Runtime needs .NET 10 Desktop x64, ordinary user permissions and no account. No automatic downloads. Keep the folder together.
 
+## Visual questions and spoken replies · M2 and M3 partial
+
+- Installed [SmolVLM 500M Q8_0](docs/VISION.md) in the published build. The folder measured 4,944,757,172 bytes including existing packs, excluding setup caches. Visual questions are off until selected and confirmed for an app. No continuous image feed or model-directed actions. Whisper still handles speech input.
+- Real foreground WPF fixture passed after earlier focus cancellations and a click-through overlay issue. Whisper routed the synthetic question about a circle. SmolVLM correctly answered red and blue after the pixels changed, in 5,873 and 5,645 ms respectively, excluding transcription and speech. The first answer produced non-silent synthesized audio in memory. The editor, revoked grant, overlapping window and missing permission checks passed. The overlap check used a same-process test focus value. A separate raw RGB test of the resized repository chat preview correctly described the chat window and upper-left heart in 5.94 s with about 649 MB peak worker working set. These are small samples.
+- Three synthetic questions per installed Qwen pack took 1.95–2.28 s for Quick, 5.56–6.59 s for Standard and 9.26–21.54 s for Deep, excluding speech. Quick got the subtraction wrong. Standard and Deep answered it correctly. Longer prompts and prompts with digits now use Standard for voice. The echo filter removes exact leading repeats or asks for clarification. The owner's original utterance was unavailable for replay.
+- Release build passed with zero warnings and errors. All 21 portable groups, default Windows checks, synthetic hands-free, pointer OCR and visual fixtures passed. A hands-free geography turn still took 11.00 s to first audio. Owner microphone accuracy, perceived speech quality, real third-party apps, the new color pointer crop, and voice through the dashboard sharing flow need further testing. Next, check one ordinary app using the [owner procedure](docs/VISION.md) and measure end-to-end latency.
+
+```powershell
+dotnet build Darling.slnx -c Release --no-restore
+dotnet publish Darling.Desktop -c Release --no-build --no-self-contained -o artifacts/Darling
+.\local\Install.ps1 -Vision -Speech None
+dotnet run --project Darling.Tests -c Release --no-build
+dotnet run --project Darling.WindowsTests -c Release --no-build
+$tests = '.\Darling.WindowsTests\bin\Release\net10.0-windows\Darling.WindowsTests.exe'
+& $tests --models --brain
+& $tests --ui --vision
+& $tests --ui --ocr
+& $tests --ui --handsfree
+.\artifacts\Darling\Darling.Desktop.exe
+```
+
+The commands above reuse the existing restored packages, voice packs and verified cache. See [setup](README.md#09--getting-started) for a new machine. The published executable also passed `--smoke --chat` with a disposable profile (exit 0).
+
 ## Voice launch repair
 
 - Release built without warnings or errors. All 21 portable test groups passed. The published chat smoke test passed. The full synthetic hands-free run also verified Qwen3, sleep, wake, Mute and a one-shot Talk reply. The generated geography answer took 13.63 seconds to first audio on this run. Chat latency remains variable.

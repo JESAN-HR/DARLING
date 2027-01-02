@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Darling.Core;
 
@@ -7,6 +8,31 @@ public sealed class Conversation
 {
     private readonly Queue<(string Question, string Reply)> turns = new();
     public void Clear() => turns.Clear();
+
+    // Reserve the smallest model for short turns. Longer or numerical prompts
+    // benefit from the standard model even when Quick is installed.
+    public static bool QuickTurn(string text,Settings prefs) =>
+        prefs.Language is "Auto" or "English" && text.Length<=80 &&
+        !text.Any(c=>char.IsDigit(c) || c is >= 'ঀ' and <= '৿') &&
+        Router.Normalize(text).Split(' ').Length<=8;
+
+    // Only remove complete echoed utterances, never a subject shared with an answer.
+    // Keep combining marks in Bengali and do not treat a different number as a match.
+    public static string? WithoutEcho(string question,string reply)
+    {
+        static string Key(string s)=>Regex.Replace(Router.Normalize(s),@"[^\p{L}\p{M}\p{N}]+"," ").Trim();
+        string key=Key(question);
+        string answer=reply.Trim();
+        if(key.Length==0) return answer;
+        while(answer.Length>0)
+        {
+            if(Key(answer)==key) return null;
+            var split=Regex.Match(answer,@"[.!?।:…]+[”’""'*]*\s+|\r?\n+");
+            if(!split.Success || Key(answer[..split.Index])!=key) break;
+            answer=answer[(split.Index+split.Length)..].TrimStart();
+        }
+        return answer.Length==0?null:answer;
+    }
 
     public void Remember(string question, string reply)
     {
@@ -53,7 +79,7 @@ public sealed class Conversation
         };
         string name = persona.Mode is Personality.Professional or Personality.Silent ||
             string.IsNullOrWhiteSpace(persona.Nickname) ? "" : $" Address the user as {persona.Nickname}.";
-        string size = spoken ? "One natural sentence under ten words." : prefs.ShortReplies ? "One short spoken sentence." : "At most three short sentences.";
+        string size = spoken ? "Answer directly in one short sentence. Don't repeat the question." : prefs.ShortReplies ? "One short spoken sentence." : "At most three short sentences.";
         var prompt = new StringBuilder("<|im_start|>system\nYou are Darling. ")
             .Append(tone).Append(name).Append(' ').Append(language).Append(' ').Append(size)
             .Append(spoken ? " Chat only. Never claim actions." : " Chat only. No tools, screen or internet. Never claim to perform actions.")

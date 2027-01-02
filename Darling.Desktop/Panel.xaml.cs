@@ -50,6 +50,8 @@ public partial class Panel : Window, IDisposable
         DeepChat.IsEnabled=deep.HasChat && !deep.Light && models.Light;
         if(!DeepChat.IsEnabled) DeepChat.Visibility=Visibility.Collapsed;
         PermitOcr.IsEnabled=LocalOcr.Installed;
+        PermitVision.IsEnabled=VisionWorker.Installed;
+        if(!PermitVision.IsEnabled) VisionHint.Text="Optional SmolVLM pack missing. See docs/VISION.md.";
         if(!PermitOcr.IsEnabled) OcrHint.Text="Optional offline English and Bangla OCR pack missing. See docs/VISION.md.";
         FastVoice.IsEnabled=quick.HasChat;
         FastVoice.IsChecked=FastVoice.IsEnabled;

@@ -1,16 +1,34 @@
 namespace Darling.Core;
 
-public enum DesktopIntent { Read, Click, Type, Release, Unsupported, Point, Explain, Scroll, Ocr }
+public enum DesktopIntent { Read, Click, Type, Release, Unsupported, Point, Explain, Scroll, Ocr, Vision }
 
-public sealed record DesktopRequest(DesktopIntent Intent,string Value="")
+public sealed record DesktopRequest(DesktopIntent Intent,string Value="",bool Pointer=false)
 {
     private static readonly string[] Numbers=["zero","one","two","three","four","five","six","seven","eight","nine"];
     public static bool IsKey(string value) => Guide.Buttons.Contains(value) ||
         value.Length==1 && char.IsAsciiDigit(value[0]);
 
+    public static bool ValidQuestion(string value)=>value.Length is >0 and <=160 &&
+        value.Any(char.IsLetter) && value.All(c=>char.IsAsciiLetterOrDigit(c) || " ,.-'?!".Contains(c));
+    public const string Describe="Describe this image in one short sentence.";
+
     public static DesktopRequest? Parse(string text)
     {
         var key=Router.Normalize(text).Replace('’','\'');
+        if(key is "describe my screen" or "describe this window" or "what do you see on my screen" or
+            "what can you see on my screen" or "স্ক্রিনে কী দেখছ" or "screen e ki dekhcho")
+            return new(DesktopIntent.Vision,Describe);
+        if(key is "describe near my pointer" or "what is under my cursor" or "describe this image")
+            return new(DesktopIntent.Vision,Describe,true);
+        foreach(var prefix in new[]{"look at my screen","look near my pointer"})
+        {
+            if(key==prefix) return new(DesktopIntent.Vision,Describe,prefix.Contains("pointer"));
+            if(!key.StartsWith(prefix+" ",StringComparison.Ordinal) && !key.StartsWith(prefix+",",StringComparison.Ordinal) &&
+               !key.StartsWith(prefix+":",StringComparison.Ordinal)) continue;
+            string question=key[prefix.Length..].TrimStart(' ',',',':','-').TrimEnd()+"?";
+            return ValidQuestion(question) ? new(DesktopIntent.Vision,question,prefix.Contains("pointer"))
+                : new(DesktopIntent.Unsupported);
+        }
         if(key is "read near my pointer" or "read near the pointer" or "read under my mouse" or
             "read under my cursor" or "read this area" or "কার্সরের কাছে পড়ো" or "cursor er kache poro")
             return new(DesktopIntent.Ocr);

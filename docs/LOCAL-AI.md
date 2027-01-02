@@ -48,6 +48,8 @@ With 1.7B as the standard Chat pack, use `.\local\Install.ps1 -Download -Chat -S
 
 ## Fast replies
 
+Quick is limited to at most eight words and 80 characters, with no digits or Bengali script, in English or Auto. Other voice turns use the standard model. Chat labels identify which model answered. When a generated reply begins by repeating the entire question, DARLING strips the repeated sentence before speech and conversation history. If the answer contains only that repetition, DARLING asks for clarification. This filter cannot catch all paraphrases.
+
 Add `-FastVoice` to the install command or use `.\local\Install.ps1 -Download -FastVoice -Speech None` to add only the Quick pack. With the pack installed the switch on Today starts on. Quick chat uses Qwen3 0.6B for short English or Latin-script Auto turns. Turn it off to use the standard chat model. Both modes retain your selected voice and Whisper Base. The smaller model can make more mistakes. Typed chat uses the standard model unless the separate 4B switch is enabled. For faster recognition in English, select English in Memory and save preferences. Auto supports language switching.
 
 With the neural Darling voice and Quick chat, synthetic English Calculator turns reached first audio in 1.14–1.44 seconds. A single combined wake and Paint command took 1.47–3.15 seconds from captured audio to acknowledgment. The geography question took 7.95–12.56 seconds across runs. Timings exclude capture, physical playback and session startup. Acknowledgment is separate from Windows opening or focusing a window.

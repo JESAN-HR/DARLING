@@ -4,6 +4,8 @@ Darling.Core targets net10.0. It contains the exact multilingual router, typed p
 
 ## Commands and approval
 
+Visual questions use a dedicated `window.vision` step. Its grant covers a single chosen window for up to five minutes, with one frame per deliberate request. The worker receives a square RGB image and a bounded question over stdin. It verifies its Windows x64 b13833 library and model inventory before inference. The pinned SmolVLM projector produces one tile and an overview of the same square. The worker encodes the tile once and decodes both positions. ABI offsets, inventory hash and expected chunk layout must be checked again before upgrading. Results go only to the display and optional speech. Ordinary Qwen chat never receives this image.
+
 Typed commands, explicit UI events and narrowly scoped voice intents create actions. Plans are constructed from records in code. There is no arbitrary tool JSON executor. Role, step schema, combined effects, target and active scope are checked before dispatch. Review instances bind the current SID, plan, version, content fingerprint, scope and expiry. Approval is consumed once. Revocation, denial, cancellation and restart discard authority.
 
 WorkQueue permits one active item and eight waiting items. Stop uses a dedicated Win32 message thread and a short admission lock. Epoch invalidation prevents old tickets from resuming after rearm. An already admitted operation can finish. The interface reports cancellation, partial work and uncertain outcomes. Stop does not undo work.

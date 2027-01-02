@@ -265,7 +265,7 @@
            <TextBlock x:Name="HandsInfo" Text="Say “Hey Darling” after starting. Mute ends the 30-minute session." TextWrapping="Wrap" FontSize="13" Foreground="#E3D2D6" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite"/>
            <WrapPanel>
            <CheckBox x:Name="VoiceApps" Checked="AppConsentChanged" Unchecked="AppConsentChanged" Content="Allow app launches" FontSize="13" Margin="0,7,20,0" ToolTip="Use during hands-free or for the next Talk request. Anyone nearby could open apps. Ends after the voice session."/>
-           <CheckBox x:Name="FastVoice" Content="Quick chat" FontSize="13" Margin="0,7,0,0" ToolTip="Turn off for the larger chat model. Your voice selection stays the same."/>
+           <CheckBox x:Name="FastVoice" Content="Quick chat · short turns" FontSize="13" Margin="0,7,0,0" ToolTip="Use 0.6B for short English or Latin-script Auto requests without digits. Turn off for the larger model on every turn."/>
            </WrapPanel>
            <TextBlock x:Name="HeardText" TextWrapping="Wrap" MaxHeight="55" Foreground="#FFA4B5" FontSize="13">
             <TextBlock.Style>
@@ -345,6 +345,8 @@
       <TextBlock Text="Live window · 5 minutes" Style="{StaticResource Heading}"/>
       <TextBlock Text="Choose a non-sensitive app. DARLING checks visible accessibility labels while the window is in front. Browser pages and protected controls are excluded." Style="{StaticResource Hint}"/>
       <CheckBox x:Name="PermitClicks" Content="Allow scrolling, reviewed clicks and drafts, or Calculator keys"/>
+      <CheckBox x:Name="PermitVision" Content="Allow visual questions about this window · experimental"/>
+      <TextBlock x:Name="VisionHint" Text="One local image per request. Try “Describe my screen” or “Look near my pointer, what color is the icon?” English answers can be wrong." Style="{StaticResource Hint}"/>
       <CheckBox x:Name="PermitOcr" Content="Allow text recognition near my pointer on request"/>
       <TextBlock x:Name="OcrHint" Text="With Pick another app, say “Read near my pointer” to read a small area aloud. Avoid sensitive content." Style="{StaticResource Hint}"/>
       <WrapPanel>

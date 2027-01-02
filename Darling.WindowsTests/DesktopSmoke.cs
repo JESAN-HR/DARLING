@@ -27,6 +27,12 @@ internal static partial class Program
             try
             {
                 using var store = new LocalStore(paths);
+                if(args.Contains("--vision"))
+                {
+                    await VisionTest(args.Contains("--fixture-focus"));
+                    app.Shutdown(0);
+                    return;
+                }
                 if(args.Contains("--ocr"))
                 {
                     await OcrTest();

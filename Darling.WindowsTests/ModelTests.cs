@@ -10,6 +10,25 @@ internal static partial class Program
     {
         var local=new LocalInference(Path.GetFullPath(args.Contains("--compare")?"artifacts/Compare":"artifacts/Darling"));
         var queue=new WorkQueue();
+        if(args.Contains("--brain"))
+        {
+            foreach(var (name,engine) in new[]{("Quick",local.FastPack()),("Standard",local),("Deep",local.DeepPack())})
+            {
+                if(!engine.HasChat) continue;
+                var brain=new Conversation();
+                foreach(var question in new[]{"I have three apples and eat one. How many apples remain?",
+                    "What fruit was I talking about?", "What is the opposite of cold?"})
+                {
+                    var timer=Stopwatch.StartNew();
+                    var result=await queue.Submit(Guid.NewGuid(),"chat.reply",
+                        t=>engine.Answer(brain.Prompt(question,new(),new(),true),t,brief:true));
+                    var reply=Conversation.WithoutEcho(question,result.Message);
+                    Console.WriteLine($"{name} · {timer.ElapsedMilliseconds} ms · {result.State} · {question} → {reply ?? "[echo]"}");
+                    if(result.State==Outcome.Verified && reply!=null) brain.Remember(question,reply);
+                }
+            }
+            return;
+        }
         if(args.Contains("--timings"))
         {
             foreach(string phrase in new[]{"Can you hear me?", "Show me voice settings.", "What is the capital of France?", "Click seven.", "Type hello world."})

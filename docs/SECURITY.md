@@ -29,6 +29,10 @@ Clear chat removes visible turns and the in-memory context. Stop and a change to
 - Calculator button inspection is a 45-second one-use grant for a button label. The reader checks window identity, process, foreground and control type. Password fields and unrelated windows are out of scope. This one-use label grant does not authorize clicks or typing.
 - Stop invalidates queue tickets and reviews. It cannot retract already committed effects. If a file's outcome is uncertain, inspect both locations before taking any new action. Keep an independent backup.
 
+## Visual questions
+
+The optional Vision grant permits one image of a selected app per request. It is independent of pointer OCR, UI Automation and control grants. The capture uses the window client DC with SRCCOPY, excludes layered capture and rejects ordinary overlapping windows. Cloaked surfaces and non-activating, click-through color-key overlays are ignored. The worker consumes in-memory data, with no model server or saved frames. A change of foreground can cancel inference. Results are untrusted, can be inaccurate and may be spoken aloud. Sensitive controls may be missing from accessibility data. Never share an app displaying private information. See [Vision](VISION.md) for the limits.
+
 ## Restore and uninstall
 
 Exit via the tray before backups or restore. Copy the data directory privately. Preserve a broken directory separately, then restore a known good offline copy for the same user and machine. A .v1-*.bak pre-migration snapshot can be copied as darling.db into a fresh data directory. A stale snapshot may reintroduce reminders or invalidate journal history. Check actual files before approving any work.

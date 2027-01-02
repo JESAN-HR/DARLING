@@ -30,6 +30,7 @@ The [local model manifest](../local/manifest.json) records exact pinned URLs, by
 | whisper.cpp | [b5907 Windows x64 CPU](https://github.com/ggml-org/whisper.cpp/releases/tag/b5907) | MIT |
 | Whisper multilingual Base and Small Q5_1 | [ggerganov conversions](https://huggingface.co/ggerganov/whisper.cpp/tree/5359861c739e955e79d9a303bcbc70fb988958b1) | MIT |
 | llama.cpp | [b13833 Windows x64 CPU](https://github.com/ggml-org/llama.cpp/releases/tag/b13833) | MIT, LLVM OpenMP notice included with the selected libraries |
+| SmolVLM 500M Instruct Q8_0 | [GGUF and projector](https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/tree/72e986006ef53e37cdd3f6d4241c90b0f01df376) · 436,806,912 + 108,783,360 bytes | [Apache 2.0](https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct) |
 | Qwen3 4B Q4_K_M | [Official Qwen GGUF](https://huggingface.co/Qwen/Qwen3-4B-GGUF/tree/bc640142c66e1fdd12af0bd68f40445458f3869b) | Apache 2.0 |
 | Qwen3 0.6B Q4_K_M · optional Quick pack | [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/tree/50968a4468ef4233ed78cd7c3de230dd1d61a56b) · 396,705,472 bytes | Apache 2.0 |
 | Qwen3 1.7B Q4_K_M | [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/tree/d7f544eead698dbd1f15126ef60b45a1e1933222) | Apache 2.0 |

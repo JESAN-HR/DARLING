@@ -12,11 +12,12 @@ public sealed partial class LiveWindow
     public bool General {get;}
     public string AppName {get;}
     public bool PointerOcr {get;}
-    public static LiveWindow Pick(bool controls,bool ocr=false)
+    public bool Vision {get;}
+    public static LiveWindow Pick(bool controls,bool ocr=false,bool vision=false)
     {
         var hwnd=GetForegroundWindow();
         if(hwnd==0) throw new InvalidDataException();
-        var grant=new LiveWindow(hwnd,false,controls,general:true,ocr:ocr);
+        var grant=new LiveWindow(hwnd,false,controls,general:true,ocr:ocr,vision:vision);
         if(!grant.Focused || grant.pid==Environment.ProcessId ||
             Regex.IsMatch(grant.AppName,@"chrome|msedge|firefox|brave|opera|vivaldi|browser|webview|iexplore|waterfox|librewolf|torbrowser|arc$|zen$|explorer|terminal|powershell|pwsh|^cmd$|conhost|regedit|taskmgr|security|credential|password|bitwarden|keepass|authenticator|consent|logon|systemsettings|lockapp|mstsc|anydesk|remote|wallet|bank|vault",RegexOptions.IgnoreCase))
             throw new InvalidDataException();

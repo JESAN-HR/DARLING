@@ -42,12 +42,13 @@ public sealed partial class LiveWindow
         if(matches.Count!=1) throw new InvalidDataException();
         return new(matches.Single(),calculator,keys);
     }
-    internal LiveWindow(nint hwnd,bool calculator,bool keys,Func<nint>? fixtureFocus=null,bool general=false,bool ocr=false)
+    internal LiveWindow(nint hwnd,bool calculator,bool keys,Func<nint>? fixtureFocus=null,bool general=false,bool ocr=false,bool vision=false)
     {
         window=hwnd;
         Calculator=calculator;
         General=general;
         PointerOcr=general && ocr;
+        Vision=general && vision;
         Keys=(calculator || general) && keys;
         GetWindowThreadProcessId(window,out pid);
         if(fixtureFocus!=null && pid!=Environment.ProcessId) throw new InvalidDataException();

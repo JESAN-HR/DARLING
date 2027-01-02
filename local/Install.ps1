@@ -2,6 +2,7 @@ param(
     [switch]$Download,
     [switch]$Chat,
     [switch]$Light,
+    [switch]$Vision,
     [switch]$FastVoice,
     [switch]$Wake,
     [ValidateSet('Base','Small','None')][string]$Speech = 'Base',
@@ -14,11 +15,12 @@ if (!$target.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)) {throw
 if (!$IsWindows -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64' -or !$PSVersionTable.PSVersion.Major.Equals(7)) {throw 'Use PowerShell 7 on x64 Windows.'}
 if ($Light) { $Chat = $true }
 $chatFile = if ($Light) {'quick.gguf'} else {'qwen.gguf'}
-if (!$Chat -and !$Wake -and !$FastVoice -and $Speech -eq 'None') {throw 'Select a speech, wake or chat pack.'}
+if (!$Chat -and !$Wake -and !$FastVoice -and !$Vision -and $Speech -eq 'None') {throw 'Select a pack.'}
 $cache = Join-Path $root 'artifacts/model-cache'
 $null = New-Item -ItemType Directory -Path $cache -Force
 $inventory = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot manifest.json) | ConvertFrom-Json
 $needed = @()
+if ($Vision) { $needed += 'llama.zip','smol.gguf','mmproj.gguf' }
 if ($Speech -ne 'None') { $needed += 'whisper.zip', ($Speech.ToLowerInvariant()+'.bin') }
 if ($Chat) { $needed += 'llama.zip',$chatFile }
 if ($Wake) { $needed += 'spotter.tar.bz2','keyword.tar.bz2' }
@@ -71,7 +73,14 @@ function Install-WorkerPack([string]$name,[string]$archive,[string]$model,[strin
             $hashes += (Get-FileHash -LiteralPath $output).Hash + ' ' + $entry.Name
         }
     } finally { $zip.Dispose() }
-    $file = if ($name -eq 'Chat') {'qwen.gguf'} else {'speech.bin'}
+    $file = if ($name -eq 'Chat') {'qwen.gguf'} elseif ($name -eq 'Vision') {'smol.gguf'} else {'speech.bin'}
+    if ($name -eq 'Vision') {
+        $projector = Join-Path $folder 'mmproj.gguf'
+        Copy-Item -LiteralPath (Join-Path $cache 'mmproj.gguf') -Destination $projector -Force
+        $digest = (Get-FileHash -LiteralPath $projector).Hash
+        if ($digest -ne ($inventory | Where-Object file -EQ 'mmproj.gguf').sha256) {throw 'Projector copy failed verification.'}
+        $hashes += "$digest mmproj.gguf"
+    }
     $output = Join-Path $folder $file
     Copy-Item -LiteralPath (Join-Path $cache $model) -Destination $output -Force
     $hash = (Get-FileHash -LiteralPath $output).Hash
@@ -84,6 +93,9 @@ $speechFiles='^(whisper-cli\.exe|whisper\.dll|ggml(-base|-cpu-[a-z0-9]+)?\.dll)$
 $chatFiles='^(llama-completion\.exe|llama(-common|-completion-impl)?\.dll|ggml(-base|-cpu-[a-z0-9]+)?\.dll|libomp\.dll|LICENSE-LLVM-OpenMP|mtmd\.dll)$'
 if ($Speech -ne 'None') { Install-WorkerPack 'Hearing' 'whisper.zip' ($Speech.ToLowerInvariant()+'.bin') $speechFiles }
 if ($Chat) { Install-WorkerPack 'Chat' 'llama.zip' $chatFile $chatFiles }
+if ($Vision) {
+    Install-WorkerPack 'Vision' 'llama.zip' 'smol.gguf' '^(llama\.dll|ggml(-base|-cpu-[a-z0-9]+)?\.dll|libomp\.dll|LICENSE-LLVM-OpenMP|mtmd\.dll)$'
+}
 if ($FastVoice) {
     $target=Join-Path $target 'Quick'
     Install-WorkerPack 'Chat' 'llama.zip' 'swift.gguf' $chatFiles

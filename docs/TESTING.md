@@ -18,6 +18,10 @@ dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --benchm
 
 ## Owner and clean-profile checks
 
+For the optional [Vision pack](VISION.md), use `dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --vision` with Hearing and Voice installed. Click the temporary circle window and leave it in front until it closes. Synthetic speech passes through Whisper and routing. The test uses the resulting question on a red and a blue circle, synthesizes the first reply to memory, and checks editor rejection, revocation and occlusion. The overlap subtest isolates z-order with a same-process focus substitute. Adding `--fixture-focus` simulates foreground for the entire test and cannot establish real focus handling. The test skips the live microphone, wake detector, dashboard permission UI and physical playback.
+
+Use `dotnet run --project Darling.WindowsTests -c Release --no-build -- --models --brain` to compare installed Qwen models on arithmetic, a follow-up and an antonym. Check the text manually. Verified here means inference returned successfully. It does not score correctness.
+
 1. Confirm .NET Desktop Runtime 10 x64 is present. Disconnect networking, launch the published folder, inspect Today and Performance. Use the physical shortcut, drag both surfaces across mixed-DPI monitors, change glass opacity, minimize, reopen from tray, navigate by keyboard and screen reader. Check contrast over light and dark apps.
 2. “Calculator kholo” should open Calculator. “How do I open Calculator?” and “Chrome kholo na” must leave it alone. Check registered shortcut conflicts, lock and unlock. “থামো” and the global Stop key must prevent new writes until Rearm.
 3. Save “Short kore bolo”, exit via tray, reopen and inspect Memory. Set “Remind me in 1 minute: synthetic test”. Restart before delivery, wait for one alert, restart again, dismiss it. Repeat with quiet hours and Focus.

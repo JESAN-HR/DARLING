@@ -58,7 +58,7 @@ With the [voice and AI packs](#09--getting-started) ready, choose one option in 
 
 Anyone nearby can use the permissions you enable for up to **30 minutes**. Say **“go to sleep”** to return to wake detection or **“stop listening”** during a listening turn to end the session. **Mute** also works during playback.
 
-### Three local models, three uses
+### Three sizes of local chat
 
 | Qwen3 model | When it runs |
 | --- | --- |
@@ -67,6 +67,8 @@ Anyone nearby can use the permissions you enable for up to **30 minutes**. Say *
 | **4B · Optional** | Select it in **Chat** for typed questions and local explanations. It takes longer to answer. Spoken questions keep using the same chat model as before. |
 
 ### What’s under your pointer?
+
+**“Hey Darling, look at my screen, what color is the circle?”** The optional [Vision pack](docs/VISION.md) answers an English question about one image of a shared app. Choose **Desktop → Allow visual questions → Pick another app** and confirm the window. Leave it in front. For a smaller area, try **“Look near my pointer, what is this?”** This is experimental. It can miss details or invent them.
 
 With [pointer OCR](docs/VISION.md) enabled for a shared app, say **“Read near my pointer.”** DARLING reads a small area of English or Bangla text. Review the words in **Desktop**, then choose **Explain locally** to ask Qwen what they mean. The explanation stays out of your chat history.
 
@@ -168,6 +170,9 @@ flowchart TD
     A <--> M[(Preferences)]
     G --> D(Shared window or tab)
     G --> O(Pointer OCR)
+    G --> I(One approved image)
+    I --> F(SmolVLM)
+    F --> V
     G --> C(Qwen3)
     O -->|Explain locally on request| C
     O --> V(On-screen result)
@@ -199,6 +204,7 @@ The queue allows one active task and up to eight waiting tasks. File moves, gene
 | **Chrome · Native Messaging** | Connects one shared tab to the Windows app through an optional local host |
 | **SQLite · DPAPI** | Stores records locally and protects personal fields with your Windows identity |
 | **Qwen3 · llama.cpp** | Local replies via a CPU worker with no open server port |
+| **SmolVLM 500M · llama.cpp** | Optional CPU image descriptions and visual questions on request |
 | **sherpa-onnx · Zipformer** | Detects the fixed English wake phrase locally on one CPU thread |
 | **Whisper · whisper.cpp** | Transcribes short voice turns locally |
 | **Kokoro · ONNX Runtime** | Generates English speech on the CPU without a dedicated GPU |
@@ -216,7 +222,7 @@ The base app runs without a model. Chat and transcription workers start on deman
 | **Tested** | Windows 10.0.26300 x64 · .NET SDK 10.0.404 · Desktop Runtime 10.0.15. The test record does not identify the CPU or GPU. |
 | **Required** | Windows x64 build 19045 or later and .NET 10 Desktop Runtime x64. Minimum CPU and RAM have yet to be established. |
 
-The tested portable folder took **4.37 GB** with all three Qwen3 models, Whisper Base, wake detection, voice output and OCR. Setup caches and source files require additional disk space.
+The tested portable folder took **4.95 GB** with all three Qwen3 models, Whisper Base, wake detection, voice output, OCR and Vision. Setup caches and source files require additional disk space.
 
 | Sample on the test PC | Observed time |
 | --- | --- |
@@ -235,6 +241,7 @@ These are individual [test runs](STATUS.md). Speech timings start after syntheti
 - **Hands-free** starts with listening only. The two app presets also allow registered app launches. **Voice + apps + Chrome** adds the exact HTTPS homepages on your list. Anyone nearby can use those permissions. **Mute** ends the voice session.
 - **Window sharing** refreshes accessible labels while the approved app is in front. **Pointer OCR** needs an additional opt-in. Each request reads up to 640 × 160 pixels from that window. DARLING keeps the image in memory and does not save a screenshot. Only **Explain locally** sends the recognized excerpt to local Qwen. Sensitive filters can miss content, so avoid private or restricted windows.
 - **Talk** closes the mic after a pause or at 12 seconds. Mute, Cancel, Stop or leaving the window interrupts recording. Audio is processed in memory. Questions go directly to the conversation.
+- **Visual questions** require separate consent and can expose the chosen window’s entire client area to a local worker. Anyone nearby can trigger them while hands-free is active. Images and visual answers stay out of chat history.
 - **Chat** keeps up to six exchanges on screen during the session. **Clear chat** removes them and the context for follow-up questions. No chat log is saved by DARLING.
 - **Access expires.** Text search covers one folder for 10 minutes, without subfolders. One button inspection lasts 45 seconds. Desktop sharing expires after five minutes. A separate default-browser approval covers one homepage for ten minutes. The optional extension has a separate five-minute document grant. Revoking access ends the grant.
 - **Moves need consent.** A 15-minute sample grant lets you preview demo moves. Approval is single-use and expires within two minutes. DARLING rechecks files, refuses overwrites and offers a fresh Undo review for verified moves.
@@ -340,7 +347,7 @@ dotnet run --project Darling.WindowsTests -c Release --no-build -- --worker --sp
 </details>
 
 <details>
-<summary><strong>Add the 4B model alongside 1.7B, pointer OCR or Chrome sharing</strong></summary>
+<summary><strong>Add the 4B model alongside 1.7B, Vision, pointer OCR or Chrome sharing</strong></summary>
 
 After publishing, exit DARLING and run only the commands for the packs you want. Keep **1.7B** as your standard Chat pack to use the additional 4B switch.
 
@@ -350,6 +357,9 @@ After publishing, exit DARLING and run only the commands for the packs you want.
 
 # Optional English and Bangla text recognition
 .\local\Install-Ocr.ps1 -Download
+
+# Optional visual questions
+.\local\Install.ps1 -Download -Vision -Speech None
 ```
 
 1. Launch `artifacts\Darling\Darling.Desktop.exe`. In **Chat**, turn on **Qwen3 4B for typed questions** to use the larger model for this session.

@@ -74,20 +74,20 @@ public static class LocalOcr
     }
 
     internal static async Task<string> Recognize(byte[] gray,int width,int height,WorkQueue.Ticket ticket,
-        CancellationToken token,string? fixtureRoot=null)
+        CancellationToken token,string? fixtureRoot=null,string? visualQuestion=null)
     {
         var root=fixtureRoot??AppContext.BaseDirectory;
         using var worker=new Process();
-        var info=worker.StartInfo=new(Path.Combine(root,"Darling.Desktop.exe"),"--ocr")
+        var info=worker.StartInfo=new(Path.Combine(root,"Darling.Desktop.exe"),visualQuestion==null?"--ocr":"--vision")
         {
-            WorkingDirectory=Path.Combine(root,"Ocr"),UseShellExecute=false,CreateNoWindow=true,
+            WorkingDirectory=Path.Combine(root,visualQuestion==null?"Ocr":"Vision"),UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=new UTF8Encoding(false,true)
         };
         info.Environment.Clear();
         info.Environment["SystemRoot"]=Environment.GetEnvironmentVariable("SystemRoot");
         info.Environment["PATH"]=Environment.SystemDirectory;
-        info.Environment["OMP_THREAD_LIMIT"]="2";
+        info.Environment["OMP_THREAD_LIMIT"]=visualQuestion==null?"2":"3";
         token.ThrowIfCancellationRequested();
         if(!ticket.Dispatch(worker.Start)) throw new IOException();
         try
@@ -98,11 +98,17 @@ public static class LocalOcr
             {
                 await pipe.WriteAsync(BitConverter.GetBytes(width),token);
                 await pipe.WriteAsync(BitConverter.GetBytes(height),token);
+                if(visualQuestion!=null)
+                {
+                    var question=Encoding.UTF8.GetBytes(visualQuestion);
+                    await pipe.WriteAsync(BitConverter.GetBytes(question.Length),token);
+                    await pipe.WriteAsync(question,token);
+                }
                 await pipe.WriteAsync(gray,token);
             }
             await worker.WaitForExitAsync(token);
             await errors;
-            if(worker.ExitCode!=0) throw new IOException($"OCR worker failed ({worker.ExitCode}).");
+            if(worker.ExitCode!=0) throw new IOException($"Image worker failed ({worker.ExitCode}).");
             return await output;
         }
         finally

@@ -68,6 +68,7 @@ public partial class Panel
         var answer=(spoken ? HandsFree.CheckIn(text,prefs) : null) ??
             Conversation.DirectReply(text,prefs,persona,models.HasHearing,fromMic);
         bool direct=answer!=null;
+        string responder="";
         int version=++generation;
         if(!direct)
         {
@@ -75,13 +76,14 @@ public partial class Panel
             if(!models.HasChat) { Reply.Text="Chat pack missing. See Today for commands or install the local Chat pack."; return null; }
             if(!Available || FocusMode.IsChecked==true || assistant.Queue.Busy)
             { Reply.Text="Chat paused. Check Focus, shortcut status and active tasks."; return null; }
-            bool fast=spoken && Fast && prefs.Language is "Auto" or "English" && !text.Any(c=>c is >= 'ঀ' and <= '৿');
+            bool fast=spoken && Fast && Conversation.QuickTurn(text,prefs);
             var engine=fast ? quick : !spoken && DeepChat.IsChecked==true ? deep : models;
             string prompt=conversation.Prompt(text,prefs,persona,spoken);
             var plan=Plan.Create(spoken ? Source.Voice : Source.Typed,new ChatStep());
             thinking=true;
             SetState();
-            Reply.Text="Thinking locally with Qwen3…";
+            string modelName=fast?"Qwen3 0.6B":engine==models && models.Light?"Qwen3 1.7B":"Qwen3 4B";
+            Reply.Text="Thinking locally with "+modelName+"…";
             try
             {
                 var report=await assistant.Queue.Submit(plan.Id,"chat.reply",ticket=>
@@ -95,8 +97,15 @@ public partial class Panel
                 });
                 if(generation!=version || assistant.Queue.Stopped || exiting) return null;
                 if(report.State!=Outcome.Verified) {Reply.Text=report.Message; return null;}
-                answer=report.Message;
-                if(!privateSession) conversation.Remember(text,answer);
+                answer=Conversation.WithoutEcho(text,report.Message);
+                if(answer==null)
+                {
+                    answer=new Command(Intent.Unknown,text.Any(c=>c is >= 'ঀ' and <= '৿')?Script.Bengali:Script.English)
+                        .Say(prefs,"I missed your meaning. Could you rephrase that?",
+                            "আমি ঠিক বুঝিনি। আরেকভাবে বলবে?", "Thik bujhini. Arekbhabe bolbe?");
+                }
+                else if(!privateSession) conversation.Remember(text,answer);
+                responder=modelName;
             }
             finally { thinking=false; if(!exiting) SetState(); }
         }
@@ -107,7 +116,7 @@ public partial class Panel
         if(!privateSession)
         {
             AddLine("You",text);
-            AddLine(direct ? "Darling" : "Darling · Qwen3",answer);
+            AddLine(direct ? "Darling" : "Darling · "+responder,answer);
             if(!spoken && !direct && expanded && current!="Chat") { SelectPage("Chat"); Scroll.ScrollToBottom(); }
             if(!spoken && (ReadChat.IsChecked==true || direct && store.Voice.AutoRead) &&
                 persona.Mode!=Personality.Silent && !assistant.Queue.Stopped && !exiting)

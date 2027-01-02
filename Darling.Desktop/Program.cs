@@ -8,6 +8,7 @@ public static class Program
     public static void Main(string[] args)
     {
         if(args is ["--ocr"]) { Environment.ExitCode=LocalOcr.Worker(); return; }
+        if(args is ["--vision"]) { Environment.ExitCode=VisionWorker.Run(); return; }
         if(args.Length>0 && args[0].StartsWith("chrome-extension://",StringComparison.Ordinal))
         {
             if(args[0]==TabBridge.Extension && (args.Length==1 || args.Length==2 && args[1].StartsWith("--parent-window=",StringComparison.Ordinal)))

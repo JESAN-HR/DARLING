@@ -183,6 +183,7 @@ public partial class Panel
         if(!Available || privateSession || assistant.Queue.Stopped || FocusMode.IsChecked==true || !IsActive) return;
         bool keys=PermitClicks.IsChecked==true;
         bool ocr=PermitOcr.IsChecked==true && LocalOcr.Installed;
+        bool vision=PermitVision.IsChecked==true && VisionWorker.Installed;
         ReleaseWindow();
         int epoch=privacyEpoch;
         LiveScope.Text="Switch to the app you want to share within 4 seconds.";
@@ -190,9 +191,10 @@ public partial class Panel
         if(epoch!=privacyEpoch || exiting || !Available || privateSession || assistant.Queue.Stopped) return;
         try
         {
-            candidate=LiveWindow.Pick(keys,ocr);
+            candidate=LiveWindow.Pick(keys,ocr,vision);
             LiveScope.Text=$"Share {candidate.AppName} for up to 5 minutes? Visible labels can be spoken aloud. "+
                 (ocr?"Allow 640 × 160 pixel reads near your pointer on request. ":"")+
+                (vision?"Allow one image of this window or the pointer area per visual question. Answers may be spoken aloud. ":"")+
                 (keys?"Scrolling enabled. Clicks and drafts need review.":"View and point only.");
             ConfirmWindow.Visibility=Visibility.Visible;
             ShowDesktop(ConfirmWindow);
@@ -208,10 +210,14 @@ public partial class Panel
         live=selected;
         PermitClicks.IsChecked=selected.Keys;
         PermitOcr.IsChecked=selected.PointerOcr;
+        PermitVision.IsChecked=selected.Vision;
+        PermitVision.IsEnabled=false;
+        if(selected.Vision) Reply.Text="Vision on request. Keep the chosen app in front and move the orb away.";
         PermitOcr.IsEnabled=false;
         PermitClicks.IsEnabled=false;
         LiveScope.Text=$"{selected.AppName} · {(selected.Keys?"reviewed controls":"view only")} until {selected.Expires.ToLocalTime():T}";
         if(selected.PointerOcr) LiveScope.Text+=" · Pointer OCR allowed";
+        if(selected.Vision) LiveScope.Text+=" · Visual questions allowed";
         RunOcr.Visibility=selected.PointerOcr ? Visibility.Visible : Visibility.Collapsed;
         LiveText.Text="Switch back to the shared app and ask what’s on screen.";
         watchWindow.Start();
@@ -266,6 +272,8 @@ public partial class Panel
         PermitClicks.IsChecked=false;
         PermitClicks.IsEnabled=true;
         PermitOcr.IsChecked=false;
+        PermitVision.IsChecked=false;
+        PermitVision.IsEnabled=VisionWorker.Installed;
         RunOcr.Visibility=Visibility.Collapsed;
         PermitOcr.IsEnabled=LocalOcr.Installed;
         if(!exiting) SetState();
@@ -363,6 +371,31 @@ public partial class Panel
         if(request.Intent==DesktopIntent.Release)
         {Disconnect();return "Window and website access ended.";}
         if(privateSession) return "Window sharing is off in private sessions.";
+        if(request.Intent==DesktopIntent.Vision)
+        {
+            if(live is not {Active:true,Vision:true} shared)
+                return "In Desktop, allow visual questions, then pick and confirm a non-sensitive app.";
+            if(session==null && IsActive && !shared.Focused)
+            {
+                Reply.Text="Switch to the shared app within four seconds. Keep other windows out of the way.";
+                await Task.Delay(4000);
+            }
+            if(shared!=live || !shared.Focused || privateSession || !Available || assistant.Queue.Stopped ||
+               exiting || FocusMode.IsChecked==true || assistant.Queue.Busy)
+                return "Visual questions paused. Check window focus, active tasks and sharing.";
+            var frame=new VisionStep(shared.Id,request.Value,request.Pointer);
+            var job=Plan.Create(session==null?Source.Typed:Source.Voice,frame);
+            Reply.Text="Looking at the shared "+(request.Pointer?"pointer area":"window")+" with local SmolVLM…";
+            if(session!=null && hands!=null) Phase("Looking","Mic off · keep the shared window in front.");
+            var visual=await assistant.Queue.Submit(job.Id,frame.ToolId,ticket=>
+            {
+                Registry.Require(job,new(Available,privateSession,HandsFree:session,Live:live?.Id,Vision:shared.Vision));
+                return shared.Describe(frame,ticket);
+            });
+            if(live!=shared || !shared.Focused || privateSession || !Available || assistant.Queue.Stopped || exiting)
+                return "Visual question stopped. Check the shared window.";
+            return visual.Message;
+        }
         if(request.Intent==DesktopIntent.Ocr)
         {
             if(live is not {Active:true,PointerOcr:true} scope || !Available || assistant.Queue.Stopped)

@@ -22,6 +22,8 @@ public sealed partial class LiveWindow
     [DllImport("user32.dll")] private static extern bool ClientToScreen(nint window,ref XY pt);
     [DllImport("user32.dll")] private static extern nint WindowFromPoint(XY pt);
     [DllImport("user32.dll")] private static extern nint GetWindow(nint window,uint cmd);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint hwnd,int attribute,out int value,int size);
+    [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(nint hwnd,out uint key,out byte alpha,out uint flags);
     [DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")] private static extern nint WindowStyle(nint window,int index);
     [DllImport("user32.dll")] private static extern nint GetDC(nint window);
     [DllImport("user32.dll")] private static extern int ReleaseDC(nint window,nint dc);
@@ -33,18 +35,19 @@ public sealed partial class LiveWindow
     [DllImport("gdi32.dll")] private static extern bool BitBlt(nint dest,int x,int y,int w,int h,nint dc,int left,int top,int op);
     [DllImport("gdi32.dll")] private static extern bool GdiFlush();
 
-    private (Rect Area,int X,int Y) Bounds(XY pointer)
+    private (Rect Area,int X,int Y) Bounds(XY pointer,bool color=false,bool whole=false)
     {
         // Layered and transparent windows may show pixels from other apps.
         if((WindowStyle(window,-20)&0x80020)!=0) throw new InvalidDataException();
         var origin=new XY();
-        if(GetAncestor(WindowFromPoint(pointer),2)!=window || !GetClientRect(window,out var box) ||
+        if((!whole && GetAncestor(WindowFromPoint(pointer),2)!=window) || !GetClientRect(window,out var box) ||
             !ClientToScreen(window,ref origin)) throw new InvalidDataException();
         int x=pointer.X-origin.X,y=pointer.Y-origin.Y;
-        if(x<0 || y<0 || x>=box.Right || y>=box.Bottom) throw new InvalidDataException();
-        int l=Math.Max(x-320,0), t=Math.Max(y-80,0);
-        int w=Math.Min(x+320,box.Right)-l,h=Math.Min(y+80,box.Bottom)-t;
-        if(w<48 || h<24) throw new InvalidDataException();
+        if(!whole && (x<0 || y<0 || x>=box.Right || y>=box.Bottom)) throw new InvalidDataException();
+        int dx=color?256:320, dy=color?256:80;
+        int l=whole?0:Math.Max(x-dx,0), t=whole?0:Math.Max(y-dy,0);
+        int w=whole?box.Right:Math.Min(x+dx,box.Right)-l,h=whole?box.Bottom:Math.Min(y+dy,box.Bottom)-t;
+        if(w<48 || h<(color?32:24) || w>4096 || h>4096 || (long)w*h>9000000) throw new InvalidDataException();
         var region=new Rect(origin.X+l,origin.Y+t,w,h);
         int count=0;
         // Reject overlays, including DARLING itself. Never copy from the desktop DC.
@@ -52,14 +55,24 @@ public sealed partial class LiveWindow
         {
             if(++count>512) throw new InvalidDataException();
             if(!IsWindowVisible(above) || IsIconic(above)) continue;
-            if(!GetWindowRect(above,out var b) ||
-                b.Left<region.Right && b.Right>region.Left && b.Top<region.Bottom && b.Bottom>region.Top)
+            // Windows may keep cloaked windows in the visible z-order on another virtual desktop.
+            if(DwmGetWindowAttribute(above,14,out int cloaked,4)==0 && cloaked!=0) continue;
+            if(!GetWindowRect(above,out var b)) throw new InvalidDataException();
+            if(b.Right>b.Left && b.Bottom>b.Top && b.Left<region.Right && b.Right>region.Left &&
+               b.Top<region.Bottom && b.Bottom>region.Top)
+            {
+                // SRCCOPY from the app DC (never CAPTUREBLT) excludes layered overlays.
+                // Only tolerate non-activating, click-through color-key HUDs.
+                const int hud=0x08000000|0x80000|0x20;
+                if((WindowStyle(above,-20)&hud)==hud &&
+                   GetLayeredWindowAttributes(above,out _,out _,out uint flags) && (flags&1)!=0) continue;
                 throw new InvalidDataException();
+            }
         }
         return (region,l,t);
     }
 
-    private byte[] Gray(int x,int y,int w,int h)
+    private byte[] Capture(int x,int y,int w,int h,int side=0)
     {
         nint src=GetDC(window),dst=0,bmp=0,old=0;
         byte[] pixels=new byte[w*h*4];
@@ -71,6 +84,7 @@ public sealed partial class LiveWindow
             if(bmp==0 || bits==0 || (old=SelectObject(dst,bmp))==0 ||
                 !BitBlt(dst,0,0,w,h,src,x,y,0x00CC0020) || !GdiFlush()) throw new IOException();
             Marshal.Copy(bits,pixels,0,pixels.Length);
+            if(side!=0) return FitRgb(pixels,w,h,side);
             var gray=new byte[w*h];
             int total=0;
             for(int i=0,j=0;i<gray.Length;i++,j+=4)
@@ -109,7 +123,7 @@ public sealed partial class LiveWindow
             Guard(ct);
             if(Bounds(pt)!=crop) throw new InvalidDataException();
             int width=(int)crop.Area.Width,height=(int)crop.Area.Height;
-            image=ticket.Dispatch(()=>Gray(crop.X,crop.Y,width,height));
+            image=ticket.Dispatch(()=>Capture(crop.X,crop.Y,width,height));
             Guard(ct);
             if(Bounds(pt)!=crop) throw new InvalidDataException();
             string raw=await LocalOcr.Recognize(image,width,height,ticket,ct,fixtureRoot);
