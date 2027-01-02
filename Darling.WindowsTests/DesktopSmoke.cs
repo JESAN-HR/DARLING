@@ -33,17 +33,18 @@ internal static partial class Program
                     app.Shutdown(0);
                     return;
                 }
-                if(args.Contains("--chromevoice"))
+                if(args.Contains("--chromevoice") || args.Contains("--voiceopen"))
                 {
-                    store.SaveSettings(new Settings(Language:"English"));
-                    await ChromeTurn(paths,store);
+                    bool launch=args.Contains("--voiceopen");
+                    store.SaveSettings(new Settings(CommandKey:"F9",StopKey:"F10",Language:launch?"Auto":"English"));
+                    await BrowserTurn(paths,store,launch,launch && args.Contains("--brave"));
                     app.Shutdown(0);
                     return;
                 }
                 if(args.Contains("--handsfree"))
                 {
                     store.SaveSettings(new Settings(Language:args.Contains("--english")?"English":"Auto"));
-                    await HandsFreeTest(paths,store,args.Contains("--render"),args.Contains("--calculator"),args.Contains("--combined"));
+                    await HandsFreeTest(paths,store,args.Contains("--render"),args.Contains("--calculator"),args.Contains("--combined"),args.Contains("--low-memory"));
                     app.Shutdown(0);
                     return;
                 }

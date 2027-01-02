@@ -1,8 +1,16 @@
-# DARLING status · 31 December 2026
+# DARLING status · 2 January 2027
 
 **Runnable Windows checkpoint.** Start [Darling.Desktop.exe](artifacts/Darling/Darling.Desktop.exe) from the published folder. The app is unsigned and framework-dependent. This machine has the four standard packs plus Quick, Deep and [pointer OCR](docs/VISION.md) installed. Voice generates speech, Hearing uses multilingual Whisper Base, Wake detects “Hey Darling” and Chat runs Qwen3 1.7B Q4_K_M. See [setup and measurements](docs/LOCAL-AI.md). Runtime needs .NET 10 Desktop x64, ordinary user permissions and no account. No automatic downloads. Keep the folder together.
 
-## Rose glass, local models and screen reading
+## Voice launch repair
+
+- Release built without warnings or errors. All 21 portable test groups passed. The published chat smoke test passed. The full synthetic hands-free run also verified Qwen3, sleep, wake, Mute and a one-shot Talk reply. The generated geography answer took 13.63 seconds to first audio on this run. Chat latency remains variable.
+- A regression run exposed Quick chat using the 4B model's memory check and a skipped chat reply ending the active voice session. Quick now uses the 1.7B model's 4,500 MiB guard. With the inference test capped at 4,300 MiB, the chat request was skipped and DARLING returned to wake detection. A second synthetic wake and follow-up launched Calculator in the same session. The test verified a Calculator window and permission release. Physical room audio was excluded.
+- The previous redacted event history showed two skipped registered-app requests and several local chat replies. It contains no transcripts, so the exact words behind those outcomes are unknown. One live microphone check timed out. Another detected the wake word and following speech but failed to match the combined Chrome command. A later attempt received no clear speech. The complete owner-microphone path remains unverified.
+- Voice handling now accepts more wake punctuation, a clipped greeting after keyword detection, repeated app names and identical repeated launch requests. Ambiguous launch attempts prompt for an app name. App permission remains separate from keyword detection. The panel shows whether app launches are enabled.
+- On this PC, [synthetic voice integration tests](docs/TESTING.md#combined-voice-and-browser-regression-checks) passed through wake detection, Whisper Base in Auto, app permission, Windows search and activation. Both Google Chrome and Brave came to the foreground. The Brave test included the repeated app name. When the registered target executable is available, DARLING checks it against the foreground process without reading titles or browser content. A handoff alone cannot confirm the window is visible.
+
+## Rose glass, local models and screen reading · 31 December 2026
 
 The final Release build had zero warnings and errors. All 20 portable test groups and both published chat smoke tests passed. With Wake and Hearing installed, `--ui --ocr` also verified the synthetic “Hey Darling, read near my pointer” request through the detector, Whisper Base in Auto and the command router. The pixel test ran separately with a known point inside the temporary window.
 

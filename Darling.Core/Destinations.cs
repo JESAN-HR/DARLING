@@ -39,8 +39,11 @@ public sealed record Destination(string Name,bool Web)
     private static string Clean(string text)
     {
         var key=Router.Normalize(HandsFree.CommandText(text));
-        return Regex.Replace(key,@"^(?:(?:can|could|would|will) you |i (?:want|need|would like) you to |i['’]d like you to |please,? |darling,? ){1,3}","");
+        return Regex.Replace(key,@"^(?:(?:can|could|would|will) you |i (?:want|need|would like) you to |i['’]d like you to |please,? |darling,? |(?:okay|ok|hey|um|uh),? ){1,4}","");
     }
+
+    public static bool LaunchAttempt(string text) =>
+        Regex.IsMatch(Clean(text),@"^(?:open|launch|start|ওপেন)(?:\b|$)|(?: kholo| খোলো| খুলে দাও| khule dao)[.!?]*$");
 
     public static Destination[] Requests(string input)
     {
@@ -67,20 +70,23 @@ public sealed record Destination(string Name,bool Web)
         string key=Clean(input);
         if(key.Length>270 || key.Length==0) return null;
         bool web=false;
-        key=Regex.Replace(key,@"(?:,? please| for me){1,2}$","");
+        key=Regex.Replace(key,@"(?:,? (?:please|for me|for me please|on my (?:pc|computer)|right now|darling)){1,3}$","");
         if(Regex.IsMatch(key,@"\b(?:no|not|never|cancel|don.t|instead|except)\b")) return null;
         if(key.StartsWith("navigate to ")) { key=key[12..]; web=true; }
         else if(key.StartsWith("go to ")) { key=key[6..]; web=true; }
         else if(key.StartsWith("visit ")) { key=key[6..]; web=true; }
-        else if(key.StartsWith("open ")) key=key[5..];
+        else if(key.StartsWith("open ")) key=Regex.Replace(key,@"^open (?:up |the app called |the application called |the app |the application )?","");
         else if(key.StartsWith("launch ")) key=key[7..];
         else if(key.StartsWith("start ")) key=key[6..];
-        else if(key.EndsWith(" kholo")) key=key[..^6];
-        else if(key.EndsWith(" খোলো")) key=key[..^5];
+        else if(key.StartsWith("ওপেন ")) key=key["ওপেন ".Length..];
+        else if(Regex.IsMatch(key,@" (?:kholo|খোলো|খুলে দাও|khule dao|open kore dao|ওপেন করো)$"))
+            key=Regex.Replace(key,@" (?:kholo|খোলো|খুলে দাও|khule dao|open kore dao|ওপেন করো)$","");
         else return null;
         // Only collapse an exact echoed object, never a second verb or a correction.
         var echo=Regex.Split(key,@"[,!.?]\s+");
         if(echo.Length==2 && echo[0]==echo[1] && !Regex.IsMatch(echo[0],@"\b(open|start|launch|then|visit)\b")) key=echo[0];
+        if(Regex.IsMatch(key,@"\b(?:open|launch|then|visit|instead|but|don't|না)\b") || key.Contains(". ")) return null;
+        key=Regex.Replace(key,@"^([\p{L}\p{M}\d +#_-]+) \1$","$1");
         if(key.StartsWith("the ")) key=key[4..];
         bool forceApp=key.StartsWith("app ") || key.EndsWith(" app") || key.EndsWith(" application");
         if(forceApp && !web)
@@ -92,6 +98,7 @@ public sealed record Destination(string Name,bool Web)
         if(key.EndsWith(" please")) key=key[..^7];
         if(key.StartsWith("the ")) key=key[4..];
         if(key.EndsWith(" browser")) key=key[..^8];
+        if(key.EndsWith(" ব্রাউজার")) key=key[..^" ব্রাউজার".Length];
         if(key.StartsWith("https://")) { web=true; key=key[8..]; }
         if(key.EndsWith('/')) key=key[..^1];
         key=key.Replace(" dot ",".").Replace(". ",".");
@@ -108,6 +115,7 @@ public sealed record Destination(string Name,bool Web)
         return key switch
         {
             "chrome" or "crome" or "google crome" or "google chrome" or "ক্রোম" or "গুগল ক্রোম"=>"google chrome",
+            "ব্রেভ"=>"brave",
             "ms edge" or "edge"=>"microsoft edge",
             "vs code" or "vscode" or "visual studio code"=>"visual studio code",
             "word" or "microsoft word"=>"word",
@@ -126,6 +134,7 @@ public sealed record Destination(string Name,bool Web)
         string key=Canonical(request),name=Canonical(candidate);
         if(Router.Normalize(request)==Router.Normalize(candidate)) return 4;
         if(key==name) return 3;
+        if(key.StartsWith("my ") && Canonical(key[3..])==name) return 2;
         if(key.Length>=3 && (name==key+" browser" || name==key+" app")) return 2;
         if(key.Length<3 || key.Split(' ').Any(x=>x is "not" or "don't" or "never" or "and" or "না" or "na")) return 0;
         static string Compact(string text)=>new(text.Where(char.IsLetterOrDigit).ToArray());

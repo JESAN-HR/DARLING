@@ -54,7 +54,10 @@ internal static partial class Program
             var start=Stopwatch.StartNew();
             var heard=await queue.Submit(plan.Id,"mic.wake",ticket=>models.Transcribe(audio,"English",ticket));
             if(heard.State!=Outcome.Verified) {Console.WriteLine("Transcription failed.");return 3;}
-            var phrase=HandsFree.CommandText(heard.Message,true);
+            var phrase=HandsFree.VoiceText(heard.Message,true);
+            Console.WriteLine($"Wake prefix parsed: {phrase.Length>0}. Route: {HandsFree.Route(phrase,true)}. " +
+                $"Open verb: {System.Text.RegularExpressions.Regex.IsMatch(heard.Message,@"\bopen\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase)}. " +
+                $"Chrome name: {System.Text.RegularExpressions.Regex.IsMatch(heard.Message,@"\bc[h]?rome\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase)}.");
             var items=Destination.Requests(phrase);
             if(HandsFree.Route(phrase,true)!=VoiceRoute.Destination || items is not [{Web:false} app] ||
                 Destination.Canonical(app.Name)!="google chrome")

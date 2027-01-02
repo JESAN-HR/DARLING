@@ -12,15 +12,18 @@ namespace Darling.WindowsTests;
 internal static partial class Program
 {
     // Opt-in browser integration test. The only website grant is the public example domain.
-    private static async Task ChromeTurn(DataPaths paths,LocalStore store)
+    private static async Task BrowserTurn(DataPaths paths,LocalStore store,bool launch,bool brave)
     {
         string root=Path.GetFullPath("artifacts/Darling");
+        string expected=brave?"Brave":"Google Chrome";
+        string fixture=brave?"Hey Darling, I want you to open Brave browser, Brave browser.":
+            launch?"Hey Darling, open Chrome browser.":"Hey Darling, open Chrome and go to example dot com.";
         int wakes=0,spoken=0;
         var audio=new HandsFreeAudio(()=>true,()=>new WakeSpotter(Path.Combine(root,"Wake")),
             (detector,token)=>
             {
                 if(++wakes>1) return null;
-                var wave=LocalSpeech.CommandFixture("Hey Darling, open Chrome and go to example dot com.");
+                var wave=LocalSpeech.CommandFixture(fixture);
                 var input=new byte[wave.Length+48000];
                 wave.AsSpan(44).CopyTo(input.AsSpan(8000));
                 using var buffer=new Microphone.WakeBuffer(detector);
@@ -31,26 +34,43 @@ internal static partial class Program
         using var panel=new Panel(paths,"fixture",store,new LocalInference(root),new VoiceWorker(Path.Combine(root,"Voice")),audio);
         panel.Start();
         await Task.Delay(350);
+        for(int i=0;i<5 && !panel.IsActive;i++)
+        {
+            panel.Activate();
+            await Task.Delay(250);
+        }
+        Console.WriteLine($"Start conditions · foreground={panel.IsActive}, shortcuts={panel.ShortcutsReady}");
         panel.ChromeSites.Text="example.com";
-        panel.StartChrome.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Check(panel.HandsSwitch.IsChecked==true && panel.VoiceApps.IsChecked==true,"Chrome voice session grant");
+        (launch?panel.StartApps:panel.StartChrome).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(panel.HandsSwitch.IsChecked!=true) Console.WriteLine(panel.LastReply);
+        Check(panel.HandsSwitch.IsChecked==true && panel.VoiceApps.IsChecked==true,"voice session grants app launch");
         for(int i=0;i<500 && panel.HandsSwitch.IsChecked==true;i++) await Task.Delay(100);
         Console.WriteLine(panel.LastReply);
+        if(launch)
+        {
+            Check(panel.LastReply==expected+" is open." && spoken==1 && panel.HandsSwitch.IsChecked==false &&
+                store.History().Any(e=>e.Contains("app.registered") && e.EndsWith("Verified")),
+                "single synthetic wake command brought the registered "+expected+" executable to foreground");
+            return;
+        }
         Check(panel.LastReply=="Sent example.com to Chrome." && spoken==1 && panel.SiteReview.Visibility!=Visibility.Visible &&
             panel.HandsSwitch.IsChecked==false,"one-breath request to Chrome without a site confirmation click");
     }
 
     // Replace only the physical devices. Run the real UI, detector, transcription, router and voice.
-    private static async Task HandsFreeTest(DataPaths paths,LocalStore store,bool render,bool calculator,bool combined)
+    private static async Task HandsFreeTest(DataPaths paths,LocalStore store,bool render,bool calculator,bool combined,bool lowMemory)
     {
         var root=Path.GetFullPath("artifacts/Darling");
         var wake=Path.Combine(root,"Wake");
         var voice=new VoiceWorker(Path.Combine(root,"Voice"));
-        var models=new LocalInference(root);
+        var models=new LocalInference(root,lowMemory ? 4300UL : ulong.MaxValue);
+        if(models.FastPack().HasChat)
+            Check(models.FastPack().ChatMemoryMiB==4500,"Quick chat uses the smaller model RAM check");
         var keyword=LocalSpeech.CommandFixture("Hey Darling!");
         var fixture=new byte[keyword.Length+32000];
         keyword.AsSpan(44).CopyTo(fixture.AsSpan(8000));
         string[] turns=["Can you hear me?", "What is the capital of France?", "Go to sleep.", "Show me voice settings.", "Stop listening."];
+        if(lowMemory) turns=[turns[0],turns[1],turns[3],turns[4]];
         if(calculator) turns=[..turns[..^1],"Open calculator.","Stop listening."];
         var samples=turns.Select(LocalSpeech.CommandFixture).ToArray();
         int wakes=0,requests=0,packets=0;
@@ -129,8 +149,11 @@ internal static partial class Program
         Console.WriteLine(log);
         Check(wakes==2 && requests==turns.Length && packets>=turns.Length && panel.LastReply=="Microphone off." &&
             panel.HandsSwitch.IsChecked==false && panel.Input.Text.Length==0 &&
-            log.Contains("Yes, I heard you.") && log.Contains("Paris",StringComparison.OrdinalIgnoreCase),
-            "tray wake, greeting, follow-up, spoken Qwen answer, sleep, re-wake, end without Run");
+            log.Contains("Yes, I heard you.") && (lowMemory ?
+                store.History().Any(e=>e.Contains("chat.reply") && e.EndsWith("Skipped")) :
+                log.Contains("Paris",StringComparison.OrdinalIgnoreCase)),
+            lowMemory ? "skipped chat returns to wake detection and follow-up commands still run" :
+                "tray wake, greeting, follow-up, spoken Qwen answer, sleep, re-wake, end without Run");
         Check(samples.All(s=>s.All(b=>b==0)),"request audio cleared");
         Check(panel.IsVisible && panel.VoicePage.IsVisible,"synthetic voice guidance navigates to Voice");
         if(combined)

@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace Darling.Core;
 
-public enum VoiceRoute { Reply, Clock, Review, Standby, End, Stop, Launch, Guide, Desktop, Destination }
+public enum VoiceRoute { Reply, Clock, Review, Standby, End, Stop, Launch, Guide, Desktop, Destination, ClarifyApp }
 
 public static class HandsFree
 {
@@ -21,10 +23,35 @@ public static class HandsFree
     // Strip only a leading salutation. Never execute text preceding a wake word.
     public static string CommandText(string transcript,bool requireWake=false)
     {
-        var match=System.Text.RegularExpressions.Regex.Match(transcript.Trim(),
-            @"^(?:hey|hi|hello|okay|ok)[,!.?\s]+darling(?:[,!.?\s]+|$)",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        var match=Regex.Match(transcript.Trim(),
+            @"^(?:hey|hi|hello|okay|ok)[,!.?…:।\s\-–—]+darlin(?:g|['’])?(?:[,!.?…:।\s\-–—]+|$)",
+            RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
         return match.Success ? transcript.Trim()[match.Length..].Trim() : requireWake ? "" : transcript.Trim();
+    }
+
+    // Only use this entry point for mic audio. A combined turn has already passed
+    // the keyword detector. Never search through other speech for a nested command.
+    public static string VoiceText(string transcript,bool combined=false)
+    {
+        var text=transcript.Trim();
+        if(text.Length>512) return "";
+        var question=CommandText(text,combined);
+        if(combined && question.Length==0)
+        {
+            // Whisper may lose the first syllable of an already detected wake.
+            var clipped=Regex.Match(text,@"^(?:(?:a|ay|hey)[,.\s]+)?darlin(?:g|['’])?[,!.?…:।\s\-–—]+(.+)$",
+                RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            if(clipped.Success) question=clipped.Groups[1].Value;
+        }
+        if(question.Length==0) return "";
+        question=CommandText(question);
+        // An identical repeated request is one launch, never two. Reject mixed
+        // clauses, negation and websites. Leave dictation and conversation alone.
+        var halves=Regex.Match(question,@"^((?:open|launch|start) [\p{L}\p{M}\d +#_-]+?)[,!?.।\s]+(?:hey[, ]+darling[,!.?\s]+)?\1[.!?।]*$",
+            RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+        if(halves.Success && Destination.Requests(halves.Groups[1].Value) is [{Web:false}])
+            return halves.Groups[1].Value;
+        return question;
     }
 
     // Intent recognition alone does not grant authority.
@@ -44,6 +71,7 @@ public static class HandsFree
             Intent.Time=>VoiceRoute.Clock,
             Intent.Calculator or Intent.Notepad when allowApps=>VoiceRoute.Launch,
             Intent.Unknown when Destination.Requests(transcript).Length>0=>VoiceRoute.Destination,
+            Intent.Unknown when Destination.LaunchAttempt(transcript)=>VoiceRoute.ClarifyApp,
             Intent.Unknown=>VoiceRoute.Reply,
             _=>VoiceRoute.Review
         };

@@ -121,13 +121,16 @@ public partial class Panel
                 if(!Available || privateSession || FocusMode.IsChecked==true || exiting || review!=null) break;
                 var wait=Plan.Create(Source.Typed,new WakeStep(grant));
                 Registry.Require(wait,new(Available,privateSession,HandsFree:grant));
-                Phase("Mic on",$"Say “Hey Darling, open [app name]” or pause for a greeting · until {until}.");
+                Phase("Mic on",VoiceApps.IsChecked==true
+                    ? $"App launches on until {until} · Say “Hey Darling, open Chrome”."
+                    : $"Listening until {until} · To open apps, turn on “Allow app launches” below.");
                 first=await Task.Run(()=>audio.WaitForWake(detector,token),token);
                 token.ThrowIfCancellationRequested();
                 if(first==null || assistant.Queue.Stopped || privateSession || !Available) break;
                 if(assistant.Queue.Busy || review!=null || Input.Text.Length!=0)
                 {Reply.Text="Hands-free paused for a draft or pending action.";break;}
                 handsBusy=true;
+                HeardText.Text="";
                 if(first.Length==0)
                 {
                     first=null;
@@ -152,11 +155,11 @@ public partial class Panel
                     if(heard.State==Outcome.Skipped) { if(heard.Message.Length>0) Reply.Text=heard.Message;break; }
                     if(heard.State!=Outcome.Verified) { Reply.Text=heard.Message;break; }
                     if(assistant.Queue.Stopped || privateSession || exiting || review!=null || Input.Text.Length!=0) return;
-                    var question=HandsFree.CommandText(heard.Message,combined);
+                    var question=HandsFree.VoiceText(heard.Message,combined);
                     if(question.Length==0)
                     {
-                        Reply.Text="I caught the wake word. Please repeat the request.";
-                        if(!await SayLine(hello,Script.English,0)) return;
+                        HeardText.Text="Heard · "+heard.Message;
+                        Reply.Text="I missed the command. Say just the request again, without “Hey Darling”.";
                         continue;
                     }
                     Guid? appGrant=VoiceApps.IsChecked==true ? grant : null;
@@ -164,12 +167,19 @@ public partial class Panel
                     if(route==VoiceRoute.Standby) { Reply.Text="Waiting for “Hey Darling”.";break; }
                     var answer=await RespondToVoice(question,route,grant,appGrant,token);
                     token.ThrowIfCancellationRequested();
+                    // A skipped model turn must not silently end the user's active
+                    // session. Return to the keyword gate, never replay the request.
+                    if(route==VoiceRoute.Reply && answer==null)
+                    {
+                        if(!assistant.Queue.Stopped && !exiting && !privateSession)
+                            Reply.Text+=" Say “Hey Darling” again for commands.";
+                        break;
+                    }
                     if(string.IsNullOrWhiteSpace(answer) || assistant.Queue.Stopped || exiting) return;
                     Phase("Speaking","Mic off · I’ll listen again after my reply.");
                     string spoken=route is VoiceRoute.Reply or VoiceRoute.Desktop ? HandsFree.SpokenSummary(answer) : answer;
-                    bool dispatched=route==VoiceRoute.Destination && answer.EndsWith(" to Chrome.") || route==VoiceRoute.Launch && answer.EndsWith(" is open.") ||
-                        route==VoiceRoute.Destination && answer.StartsWith("Asked Windows") &&
-                        answer.Split(". ",StringSplitOptions.RemoveEmptyEntries).All(s=>s.StartsWith("Asked Windows"));
+                    bool dispatched=route==VoiceRoute.Destination && answer.EndsWith(" to Chrome.") ||
+                        route is VoiceRoute.Launch or VoiceRoute.Destination && answer.EndsWith(" is open.");
                     if(!await SayLine(dispatched?"On it.":spoken,lastScript,dispatched?2:1))
                     {if(!token.IsCancellationRequested) Reply.Text="Voice unavailable. "+answer;return;}
                 }
@@ -227,6 +237,9 @@ public partial class Panel
         string? answer;
         switch(route)
         {
+            case VoiceRoute.ClarifyApp:
+                Reply.Text="I couldn’t identify a single app. Say “open” followed by its Windows Start name.";
+                return "Which app? Say open, then its name.";
             case VoiceRoute.End: Reply.Text="Microphone off.";return null;
             case VoiceRoute.Stop: Stop();return null;
             case VoiceRoute.Destination:

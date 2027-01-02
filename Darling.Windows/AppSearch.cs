@@ -8,6 +8,24 @@ namespace Darling.Windows;
 // Search Windows' virtual Applications folder. Only an item Windows returned can be activated.
 public static class AppSearch
 {
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window,out int pid);
+
+    // Observe only the foreground process identity. Never run the path as a
+    // command or read titles, documents or browser tabs.
+    private static bool ForegroundMatches(string executable)
+    {
+        try
+        {
+            var window=GetForegroundWindow();
+            if(window==0 || GetWindowThreadProcessId(window,out int pid)==0) return false;
+            using var process=Process.GetProcessById(pid);
+            return string.Equals(process.MainModule?.FileName,executable,StringComparison.OrdinalIgnoreCase);
+        }
+        catch(Exception ex) when(ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {return false;}
+    }
+
     public static Task<Report> FindAsync(string query,WorkQueue.Ticket ticket,bool searchOnly=false,Func<bool>? authorized=null,Action? dispatched=null)
     {
         var completion=new TaskCompletionSource<Report>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -55,17 +73,31 @@ public static class AppSearch
                 }
                 else Marshal.ReleaseComObject(item);
             }
-            if(best.Count==0) return new(Outcome.Skipped,"No matching app. Try the name shown in Windows Start.");
+            if(best.Count==0) return new(Outcome.Skipped,$"I couldn’t find “{query}” in Windows Start. Try the full app name.");
             if(listing) return new(Outcome.Verified,string.Join("\n",best.Select(b=>b.Name).Order(StringComparer.CurrentCultureIgnoreCase)));
             if(best.Count>1) return new(Outcome.Skipped,"Which app? Say its full name. "+string.Join(", ",best.Take(5).Select(b=>b.Name)));
             dynamic match=best[0].Item;
             string chosen=best[0].Name;
             if(searchOnly) return new(Outcome.Verified,chosen);
+            string? target=null;
+            try { target=match.ExtendedProperty("System.Link.TargetParsingPath") as string; }
+            catch(COMException) { } // Packaged apps may have no executable shortcut.
             if((string)match.Name!=chosen || watch.Elapsed.TotalSeconds>=10) throw new InvalidDataException();
             ticket.Check();
             if(authorized!=null && !authorized()) return new(Outcome.Cancelled,"App permission ended.");
             ticket.Dispatch(()=>{match.InvokeVerb();return true;});
             dispatched?.Invoke();
+            if(!string.IsNullOrEmpty(target) && Path.IsPathFullyQualified(target) &&
+               target.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))
+            {
+                for(int i=0;i<24 && watch.Elapsed.TotalSeconds<10;i++)
+                {
+                    ticket.Check();
+                    if(ForegroundMatches(target)) return new(Outcome.Verified,$"{chosen} is open.");
+                    if(ticket.Token.WaitHandle.WaitOne(100)) ticket.Check();
+                }
+                return new(Outcome.Uncertain,$"Windows received the request for {chosen}, but I couldn’t confirm it came to the front.");
+            }
             return new(Outcome.Uncertain,$"Asked Windows to open {chosen}.");
         }
         finally

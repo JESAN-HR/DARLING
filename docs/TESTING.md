@@ -53,6 +53,17 @@ On an owner-approved test system, share one Calculator from Desktop. Confirm it 
 
 ## Combined voice and browser regression checks
 
+The following opt-in integration checks **open real browser windows**. They use synthesized speech, a temporary DARLING profile and the Windows Start catalog. No microphone or browser content is read. Install the local Wake, Hearing, Chat and Voice packs first. The test profile registers Ctrl+Alt+F9 for the panel and Ctrl+Alt+Shift+F10 for Stop. Keep the test window in front and let the requested browser take focus.
+
+```powershell
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --voiceopen
+dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --voiceopen --brave
+```
+
+The first checks a Chrome request. The second includes the repeated words “Brave browser, Brave browser”. Both expect a matching foreground process. The separate `--appsearch --brave` check only looks up apps.
+
+Run `dotnet run --project Darling.WindowsTests -c Release --no-build -- --ui --handsfree --english --low-memory --calculator` with the packs installed to cap the test model’s memory check at 4,300 MiB. This exercises a refused chat request, another synthetic wake and a real Calculator launch in the same session. The test does not allocate memory to simulate pressure or lower the real system guard.
+
 Run the commands below from the repository root. The Windows speech tests require the installed packs. The combined run opens Paint and Calculator. Use a test account and a quiet desktop. The Chrome fixture uses Node.js and Windows Chrome with a separate temporary profile. No actual user microphone or page is involved.
 
 ```powershell

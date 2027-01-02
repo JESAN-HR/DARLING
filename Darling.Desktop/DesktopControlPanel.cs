@@ -26,7 +26,13 @@ public partial class Panel
 
     private volatile bool allowLiveLaunch;
     private string? appAlias,aliasTarget;
-    private void AppConsentChanged(object sender,RoutedEventArgs e) => allowLiveLaunch=VoiceApps.IsChecked==true;
+    private void AppConsentChanged(object sender,RoutedEventArgs e)
+    {
+        allowLiveLaunch=VoiceApps.IsChecked==true;
+        if(hands!=null && handsState=="Mic on")
+            HandsInfo.Text=allowLiveLaunch ? "App launches on · Say “Hey Darling, open Chrome”." :
+                "Listening only · Turn on “Allow app launches” to open apps.";
+    }
 
     private async void ListApps(object sender,RoutedEventArgs e)
     {

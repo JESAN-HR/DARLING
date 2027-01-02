@@ -113,6 +113,25 @@ Test("30 multilingual aliases", () =>
         foreach (string phrase in new[] { a.English, a.Bengali, a.Banglish })
             if (Router.Parse(phrase).Intent != a.Intent) throw new Exception(phrase);
 });
+Test("Spoken app requests survive clipped wake syllables, pauses and exact echoes", () =>
+{
+    foreach(var phrase in new[]{"Hey darling: open Chrome browser.","Darling, please open Chrome.",
+        "Hey, darlin', can you open up Google Chrome for me?", "Hey Darling, open Chrome. Open Chrome.",
+        "Hey Darling. Hey Darling, open Chrome, please.", "Hey Darling, open Chrome browser Chrome browser.",
+        "Hey Darling, open the app called Chrome.", "Hey Darling, ক্রোম ব্রাউজার খুলে দাও।"})
+    {
+        var q=HandsFree.VoiceText(phrase,true);
+        Check(HandsFree.Route(q,true)==VoiceRoute.Destination && Destination.Requests(q) is [{Web:false} app] &&
+            Destination.Canonical(app.Name)=="google chrome");
+    }
+    Check(Destination.Requests("Brave open kore dao") is [{Name:"brave"}]);
+    Check(Destination.Requests("Open the application called Lunar Editor for me.") is [{Name:"lunar editor"}]);
+    Check(HandsFree.Route("Open Brave, open Chrome.",true)==VoiceRoute.ClarifyApp);
+    Check(HandsFree.VoiceText("Open Paint before hey darling",true)=="");
+    Check(HandsFree.VoiceText("Type Open Paint. Open Paint.")=="Type Open Paint. Open Paint.");
+    foreach(var bad in new[]{"Don't open Chrome","please do not open Paint","open Brave, not Chrome","Open Paint. Open Chrome."})
+        Check(Destination.Requests(HandsFree.VoiceText("Hey Darling, "+bad,true)).Length==0);
+});
 Test("Conversational launches, echoed names and scoped Chrome navigation", () =>
 {
     const string transcript="I want you to open Brave browser, Brave browser.";

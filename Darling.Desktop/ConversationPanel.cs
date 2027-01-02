@@ -194,7 +194,7 @@ public partial class Panel
     internal async Task SendTurn(string question,Guid grant,Guid? appGrant,VoiceProfile voice)
     {
         if(exiting || assistant.Queue.Stopped || privateSession || !Available || FocusMode.IsChecked==true) return;
-        question=HandsFree.CommandText(question);
+        question=HandsFree.VoiceText(question);
         var route=HandsFree.Route(question,appGrant==grant);
         if(route==VoiceRoute.Standby) {Reply.Text="Microphone off.";return;}
         try

@@ -17,11 +17,22 @@ public sealed class LocalInference
     private string Chat => Path.Combine(root,"Chat");
     private string Hearing => Path.Combine(root,"Hearing");
     public LocalInference() : this(AppContext.BaseDirectory) { }
-    internal LocalInference(string folder) => root=folder;
-    public LocalInference FastPack() => new(Path.Combine(root,"Quick"));
+    // A fixture can impose a lower ceiling, never bypass the host RAM check.
+    private readonly ulong memoryCeilingMiB;
+    internal LocalInference(string folder,ulong memoryCeilingMiB=ulong.MaxValue)
+    {
+        root=folder;
+        this.memoryCeilingMiB=memoryCeilingMiB;
+    }
+    public LocalInference FastPack() => new(Path.Combine(root,"Quick"),memoryCeilingMiB);
     public LocalInference DeepPack() => new(Path.Combine(root,"Deep"));
     public bool HasChat => Present(Chat,"llama-completion.exe","qwen.gguf");
     public bool Light => HasChat && new FileInfo(Path.Combine(Chat,"qwen.gguf")).Length==1107409472;
+    internal ulong ChatMemoryMiB => new FileInfo(Path.Combine(Chat,"qwen.gguf")).Length switch
+    {
+        396705472 or 1107409472 => 4500, // Quick 0.6B and standard 1.7B
+        _ => 5700 // 4B and unknown packs
+    };
     public bool HasHearing => Present(Hearing,"whisper-cli.exe","speech.bin");
     private static bool Present(string directory, string exe, string model) =>
         new[]{exe,model,"checksums.txt"}.All(name=>File.Exists(Path.Combine(directory,name)));
@@ -72,7 +83,7 @@ public sealed class LocalInference
         if (!(chat?HasChat:HasHearing)) return new(Outcome.Skipped,chat ?
             "Offline chat pack missing. Try a command from Today or install the Chat pack." :
             "Offline speech input pack missing. Type a command or install the Hearing pack.");
-        if (Diagnostics.FreeMemory() < (chat ? (Light ? 4500UL : 5700UL) : 4100UL)*1048576)
+        if (Math.Min(Diagnostics.FreeMemory()/1048576UL,memoryCeilingMiB) < (chat ? ChatMemoryMiB : 4100UL))
             return new(Outcome.Skipped,"Low available memory. Close a heavy app or use a typed command.");
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ticket.Token);
         timeout.CancelAfter(TimeSpan.FromSeconds(chat ? 120 : 45));

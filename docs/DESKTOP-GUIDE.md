@@ -17,6 +17,10 @@ For listed Chrome sites, edit the homepage list and choose **Voice + apps + Chro
 
 ## Search and open
 
+At **Mic on**, look for **App launches on** in Today. If it says listening only, enable **Allow app launches** for this session. Try “Hey Darling, open Brave browser.” If you hear “I'm here,” wait for **Listening** and say just “Open Brave.” The same applies if the panel asks you to repeat the request. Wait for **Listening** between turns. Speech during playback is not recorded.
+
+**Heard** shows the words DARLING processed. If the name is wrong, set a short, distinct app nickname in Desktop. If the name is correct but Windows cannot match it, check **Refresh installed apps**. For desktop shortcuts that expose a target executable, DARLING checks whether the matching process came to the foreground. A handoff without confirmation means you should check the taskbar before repeating the request. Packaged apps may not expose a target path.
+
 | Try saying or typing | What happens |
 | --- | --- |
 | “Open Chrome browser” or “Chrome kholo” | Requests Google Chrome through the Windows Applications folder. No profile contents are read. |
